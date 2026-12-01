@@ -53,13 +53,18 @@ This is a time warning, not a complete **Fits My Timetable** result. Required
 lecture/tutorial/practical combinations are not yet validated. See the
 [separate component-completeness design](docs/architecture.md#required-components-and-view-updates-planned).
 
-### 5. Save and reopen my timetable (Leon) — Implemented
+### 5. Save, reopen, and repair my timetable (Leon) — Implemented
 
-As a student, I want to save my timetable and open it again later so I can keep
-planning after I close the app.
+As a student, I want to save my timetable, open it again later, and quickly
+replace a section that fills up, so I can keep my plan working until I enrol.
 
 Use **Plan → Save Plan...** to write the selected sections to a small versioned
 JSON file, and **Plan → Open Plan...** to restore them after a restart.
+
+If a section fills up, **Plan → Find Replacement...** lists the other sections of
+that course and type, with the ones that fit around the rest of the timetable
+first. **Replace** swaps one in, and **Plan → Undo Replace** puts the timetable
+back exactly as it was.
 
 ## Use Cases
 
@@ -153,6 +158,18 @@ JSON file, and **Plan → Open Plan...** to restore them after a restart.
   redraws the grid.
 - **Extensions:** An empty timetable is not saved. A cancelled dialog changes nothing.
   A missing, broken, or newer-version file leaves the current timetable open.
+
+### Replace a section that filled up (User story #5)
+
+- **Primary actor:** Student.
+- **Precondition:** The timetable contains the section that filled up.
+- **Trigger:** The student chooses **Plan → Find Replacement...** and picks that section.
+- **Success outcome:** A section of the same course and type that fits replaces the full one.
+- **Main flow:** The app lists the other open sections of that course and type, checks each
+  against the rest of the timetable with the shared overlap check, and shows fitting ones first.
+  The student chooses one and clicks **Replace**. The grid updates.
+- **Extensions:** No other open section: the app says so. Unknown times are marked
+  **check times**, not as a fit. **Undo Replace** restores the timetable from before the swap.
 
 ## Additional planned use cases and ownership
 
