@@ -53,102 +53,75 @@ This is a time warning, not a complete **Fits My Timetable** result. Required
 lecture/tutorial/practical combinations are not yet validated. See the
 [separate component-completeness design](docs/architecture.md#required-components-and-view-updates-planned).
 
+### 5. Save and reopen my timetable (Leon) — In progress
+
+As a student, I want to save my timetable and reopen it after closing the app
+so I can continue planning without rebuilding my schedule.
+
+https://github.com/efeatalay9/207-course-project/issues/14
+
+### 6. Find courses that fit my timetable (Matthew) - In progress
+
+As a student, I want to find courses with a complete set of sections that
+fits my current timetable so I can narrow down my options.
+
+https://github.com/efeatalay9/207-course-project/issues/11
+
+### 7. Check prerequisites against my completed courses (Jingyan)
+
+As a student, I want to check a course's prerequisites against the courses
+I have completed so I can see which requirements I meet and which I need
+to verify.
+
+https://github.com/efeatalay9/207-course-project/issues/12
+
+### 8. Check walking time between classes (Vincent)
+
+As a student, I want to see the estimated walking time between consecutive
+classes so I can choose sections I can reach on time.
+
+https://github.com/efeatalay9/207-course-project/issues/13
+
+### 9. Compare generated timetables (Efe)
+
+As a student, I want to compare valid timetables for my chosen courses so
+I can pick a weekly schedule with fewer awkward gaps.
+
+https://github.com/efeatalay9/207-course-project/issues/10
+
 ## Use Cases
 
-### Find course sections (User story #1)
+- **Story 1 — Find course sections**
+  - [UC-01 — Find and filter courses](docs/project-plan.md#uc-01-find-and-filter-courses)
+  - [UC-02 — Inspect an offering](docs/project-plan.md#uc-02-inspect-an-offering), for viewing sections and meeting times.
+- **Story 2 — Add a section and view its meeting times**
+  - [UC-03 — Preview, add, or lock a section](docs/project-plan.md#uc-03-preview-add-or-lock-a-section), for the Add action.
+- **Story 3 — View and edit my weekly timetable**
+  - **View the weekly timetable** and **Remove a section** are both covered by [UC-04 — Review the timetable and remove a section](docs/project-plan.md#uc-04-review-the-timetable-and-remove-a-section).
+- **Story 4 — Flag overlapping section times**
+  - [UC-04 — Review the timetable and remove a section](docs/project-plan.md#uc-04-review-the-timetable-and-remove-a-section), for conflict display on the grid.
+  - [PR #17 — Overlap warnings](https://github.com/efeatalay9/207-course-project/pull/17), for the implemented warning behavior.
+- **Story 5 — Save and reopen my timetable**
+  - **Save a plan** and **Open a plan** are both covered by [UC-12 — Save and open a plan](docs/project-plan.md#uc-12-save-and-open-a-plan).
+- **Story 6 — Find courses that fit my timetable**
+  - [UC-05 — Find courses that fit my timetable](docs/project-plan.md#uc-05-find-courses-that-fit-my-timetable)
+- **Story 7 — Check prerequisites against my completed courses**
+  - [UC-07 — Check prerequisites against my completed courses](docs/project-plan.md#uc-07-check-prerequisites-against-my-completed-courses)
+- **Story 8 — Check walking time between classes**
+  - [UC-08 — Check walking time between classes](docs/project-plan.md#uc-08-check-walking-time-between-classes)
+- **Story 9 — Compare generated timetables**
+  - **Lead use case:** [UC-11 — Compare generated timetables](docs/project-plan.md#uc-11-compare-generated-timetables)
+  - **Supporting use cases:** [UC-09 — Manage the course plan](docs/project-plan.md#uc-09-manage-the-course-plan) and [UC-10 — Generate a timetable](docs/project-plan.md#uc-10-generate-a-timetable).
+  
+## Minimum Viable Product (MVP)
 
-- **Primary actor:** Student.
-- **Precondition:** The course catalogue has loaded.
-- **Trigger:** The student selects a suggested course code or submits a full code.
-- **Success outcome:** The student sees the matching offerings and can inspect
-  their sections and meeting times.
-
-**Main success scenario**
-
-1. The student enters a course code or starts typing its prefix.
-2. The app displays matching course-code suggestions as the student types.
-3. The student selects a suggestion or submits a full course code.
-4. The app displays the matching offerings by term and campus, including their
-   sections, known meeting times, and any cancellation or TBA information.
-
-**Extensions**
-
-- **Step 3 — Blank input:** The app asks the student to enter a course code.
-- **Step 4 — No matching offerings:** The app displays a no-results message.
-- **Step 4 — Catalogue access fails:** The app displays a search error.
-
-### Add a section to the weekly timetable (User story #2)
-
-- **Primary actor:** Student.
-- **Precondition:** The student is viewing the sections for a course offering.
-- **Trigger:** The student selects a section and clicks **Add to Timetable**.
-- **Success outcome:** The section is selected and all its known meeting times
-  appear in the weekly timetable.
-
-**Main success scenario**
-
-1. The student chooses a specific section from the search results.
-2. The student adds the section to their timetable.
-3. The app displays each of the section's scheduled meetings on the "My Timetable panel."
-
-**Extensions**
-
-- If the section is already selected, the app keeps one copy.
-- If a meeting time is TBA, the app shows the section as selected with a
-  **Time TBA** label and leaves it off the timed grid.
-
-### Review my weekly timetable (User story #3)
-
-- **Primary actor:** Student.
-- **Trigger:** The student opens the weekly timetable.
-- **Success outcome:** Each scheduled meeting for the displayed academic session appears on the correct day and at the correct time.
-
-**Main success scenario**
-
-1. The student opens the weekly timetable.
-2. The app displays the meetings for the selected sections on the weekly grid.
-
-**Extensions**
-
-- If there are no selected sections, the app shows an empty grid.
-- If a selected section has no known meeting times, the app lists it separately as **Time TBA**
-
-### Remove a section from my timetable (User story #3)
-
-- **Primary actor:** Student.
-- **Precondition:** The timetable contains at least one selected section.
-- **Trigger:** The student chooses **Remove** for a selected section.
-- **Success outcome:** The section and all of its meeting blocks disappear from the timetable.
-
-**Main success scenario**
-
-1. The student selects a section they previously added.
-2. The student chooses **Remove**.
-3. The app removes the section and refreshes the weekly grid.
-
-### Check overlap warnings (User story #4)
-
-- **Trigger:** Search for sections, add a section, or remove a selection.
-- **Success outcome:** A warning identifies overlapping meetings without blocking addition.
-- **Main flow:** Compare candidates against all selected section types; show flags
-  and hover explanations; after an add, highlight the affected grid blocks.
-- **Extensions:** Do not compare a section with itself. Different known sessions
-  and weekdays are separate. Unknown times or recurrence must not imply a confirmed fit.
-
-## Additional planned use cases and ownership
-
-The following table describes the broader planned MVP. The overlap-warning slice
-is implemented; complete linked-bundle fitting and the other extra cases remain
-planned. [Project plan and acceptance criteria](docs/project-plan.md) ·
-[Implementation guide](docs/implementation-guide.md) · [Course requirements](docs/project-expectations.md)
-
-| Team member | User story | Proposed lead use case | Starting point |
+| Team member | Implemented foundation | Current lead use case | Status |
 | --- | --- | --- | --- |
-| Matthew Chen | As a student, I want to find courses I can add around my existing timetable so I can narrow my choices. | [Find Courses That Fit My Timetable](docs/project-plan.md#uc-05-find-courses-that-fit-my-timetable) | Extend the search and autocomplete stack they built in [PR #1](https://github.com/efeatalay9/207-course-project/pull/1). |
-| Jingyan Lin | As a student, I want to check the prerequisites for an offering so I know what I already satisfy and what I need to verify. | [Check Prerequisites Against My Completed Courses](docs/project-plan.md#uc-07-check-prerequisites-against-my-completed-courses) | Add the academic check to the offering and section selection flow built in [PR #3](https://github.com/efeatalay9/207-course-project/pull/3). |
-| Vincent He | As a student, I want to see the time needed to walk between classes so I can choose sections I can reach on time. | [Check Walking Time Between Classes](docs/project-plan.md#uc-08-check-walking-time-between-classes) | Extend the weekly grid and meeting lookup he built in [PR #7](https://github.com/efeatalay9/207-course-project/pull/7). |
-| Efe Atalay | As a student, I want to compare workable timetables so I can pick a week with fewer awkward gaps. | [Compare Generated Timetables](docs/project-plan.md#uc-11-compare-generated-timetables) | Start the shared schedule check and lead generation and comparison. The catalogue setup is on `main`, and live search is in [merged PR #9](https://github.com/efeatalay9/207-course-project/pull/9). |
-| Leon Ren | As a student, I want to replace a section that fills up so I can recover my saved timetable quickly. | [Replace a Section That Filled Up](docs/project-plan.md#uc-13-replace-a-section-that-filled-up) | Start with a complete [Save and Open Plan](docs/project-plan.md#uc-12-save-and-open-a-plan) feature, then reuse the saved plan for replacement. |
+| Matthew Chen | Course search and overlap warnings | Story 6 · Find courses that fit my timetable (UC-05) | Planned |
+| Jingyan Lin | Add a section and view its meeting times | Story 7 · Check prerequisites (UC-07) | Planned |
+| Vincent He | View the weekly grid and remove a section | Story 8 · Check walking time (UC-08) | Planned |
+| Efe Atalay | Live catalogue integration | Story 9 · Compare generated timetables (UC-11) | Planned |
+| Leon Ren | Saved-plan entity and data-access interface | Story 5 · Save and reopen a timetable (UC-12) | In progress |
 
 ### Official planning workflows
 
