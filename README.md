@@ -53,6 +53,14 @@ This is a time warning, not a complete **Fits My Timetable** result. Required
 lecture/tutorial/practical combinations are not yet validated. See the
 [separate component-completeness design](docs/architecture.md#required-components-and-view-updates-planned).
 
+### 5. Save and reopen my timetable (Leon) — Implemented
+
+As a student, I want to save my timetable and open it again later so I can keep
+planning after I close the app.
+
+Use **Plan → Save Plan...** to write the selected sections to a small versioned
+JSON file, and **Plan → Open Plan...** to restore them after a restart.
+
 ## Use Cases
 
 ### Find course sections (User story #1)
@@ -134,6 +142,17 @@ lecture/tutorial/practical combinations are not yet validated. See the
   and hover explanations; after an add, highlight the affected grid blocks.
 - **Extensions:** Do not compare a section with itself. Different known sessions
   and weekdays are separate. Unknown times or recurrence must not imply a confirmed fit.
+
+### Save and open a plan (User story #5)
+
+- **Primary actor:** Student.
+- **Trigger:** The student chooses **Plan → Save Plan...** or **Plan → Open Plan...**.
+- **Success outcome:** The same sections are back in the timetable after the app restarts.
+- **Main flow:** Save writes the plan's version, save time, and each section's offering
+  ID and name. Open reads and checks the whole file, then replaces the timetable and
+  redraws the grid.
+- **Extensions:** An empty timetable is not saved. A cancelled dialog changes nothing.
+  A missing, broken, or newer-version file leaves the current timetable open.
 
 ## Additional planned use cases and ownership
 
