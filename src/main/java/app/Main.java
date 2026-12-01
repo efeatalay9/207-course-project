@@ -16,6 +16,10 @@ import interfaceadapter.overlaps.CheckSectionOverlapsController;
 import interfaceadapter.overlaps.CheckSectionOverlapsPresenter;
 import interfaceadapter.removesection.RemoveSectionController;
 import interfaceadapter.removesection.RemoveSectionPresenter;
+import interfaceadapter.replacesection.ApplyReplacementPresenter;
+import interfaceadapter.replacesection.FindReplacementsPresenter;
+import interfaceadapter.replacesection.ReplaceSectionController;
+import interfaceadapter.replacesection.ReplaceSectionViewModel;
 import interfaceadapter.saveplan.SavePlanController;
 import interfaceadapter.saveplan.SavePlanPresenter;
 import interfaceadapter.searchcourses.SearchCoursesController;
@@ -46,6 +50,8 @@ import usecase.overlaps.CheckSectionOverlapsInteractor;
 import usecase.overlaps.SectionOverlapChecker;
 import usecase.plan.PlanDataAccess;
 import usecase.removesection.RemoveSectionInteractor;
+import usecase.replacesection.ApplyReplacementInteractor;
+import usecase.replacesection.FindReplacementsInteractor;
 import usecase.saveplan.SavePlanInteractor;
 import usecase.searchcourses.CourseCatalog;
 import usecase.suggestcoursecodes.CourseCodeIndex;
@@ -230,6 +236,16 @@ public final class Main {
                 timetable,
                 planFiles,
                 new OpenPlanPresenter(timetableModel, ZoneId.systemDefault())));
+    ReplaceSectionViewModel replaceModel = new ReplaceSectionViewModel();
+    ReplaceSectionController replaceSection =
+        new ReplaceSectionController(
+            new FindReplacementsInteractor(
+                timetable,
+                offeringLookup,
+                overlapCheck,
+                new FindReplacementsPresenter(replaceModel)),
+            new ApplyReplacementInteractor(
+                timetable, new ApplyReplacementPresenter(timetableModel), Clock.systemUTC()));
     SwingUtilities.invokeLater(() -> {
       WeeklyTimetablePanel timetablePanel =
           new WeeklyTimetablePanel(viewTimetable, remove, timetableModel);
@@ -248,7 +264,9 @@ public final class Main {
               new CheckSectionOverlapsInteractor(
                   timetable, overlapCheck, new CheckSectionOverlapsPresenter(viewModel))));
       desktopView.show();
-      new PlanMenuBar(savePlan, openPlan, timetablePanel::refresh).attachTo(timetablePanel);
+      PlanMenuBar planMenu = new PlanMenuBar(savePlan, openPlan, timetablePanel::refresh);
+      planMenu.addReplaceSection(replaceSection, replaceModel, timetableModel);
+      planMenu.attachTo(timetablePanel);
       output.println("Desktop search window opened.");
       output.flush();
     });

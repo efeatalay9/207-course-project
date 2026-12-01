@@ -1,7 +1,10 @@
 package view;
 
 import interfaceadapter.openplan.OpenPlanController;
+import interfaceadapter.replacesection.ReplaceSectionController;
+import interfaceadapter.replacesection.ReplaceSectionViewModel;
 import interfaceadapter.saveplan.SavePlanController;
+import interfaceadapter.viewtimetable.TimetableViewModel;
 import java.awt.Component;
 import java.awt.HeadlessException;
 import java.awt.Toolkit;
@@ -10,6 +13,7 @@ import java.awt.event.KeyEvent;
 import java.io.File;
 import java.util.Locale;
 import java.util.Objects;
+import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
@@ -21,7 +25,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * A "Plan" menu with Save Plan and Open Plan.
+ * A "Plan" menu with Save Plan, Open Plan, and optionally Find Replacement and Undo Replace.
  *
  * <p>The menu only picks a file and calls a controller. Feedback is written by the presenters into
  * the timetable's status line, and {@code afterAction} redraws the timetable so an opened plan
@@ -37,6 +41,7 @@ public final class PlanMenuBar extends JMenuBar {
   private final JFileChooser chooser = new JFileChooser();
   private final JMenuItem saveItem = new JMenuItem("Save Plan...");
   private final JMenuItem openItem = new JMenuItem("Open Plan...");
+  private final JMenu menu = new JMenu("Plan");
 
   /**
    * Builds the menu bar. Construct it on Swing's event thread.
@@ -60,11 +65,57 @@ public final class PlanMenuBar extends JMenuBar {
     saveItem.addActionListener(event -> chooseAndSave());
     openItem.addActionListener(event -> chooseAndOpen());
 
-    JMenu menu = new JMenu("Plan");
     menu.setMnemonic(KeyEvent.VK_P);
     menu.add(saveItem);
     menu.add(openItem);
     add(menu);
+  }
+
+  /**
+   * Adds Find Replacement and Undo Replace to the Plan menu.
+   *
+   * @param controller triggers the find, apply, and undo actions
+   * @param options the replacement options written by the presenter
+   * @param timetable supplies the selected sections to choose from
+   */
+  public void addReplaceSection(ReplaceSectionController controller,
+      ReplaceSectionViewModel options, TimetableViewModel timetable) {
+    Objects.requireNonNull(controller, "controller");
+    Objects.requireNonNull(options, "options");
+    Objects.requireNonNull(timetable, "timetable");
+    JMenuItem findItem = new JMenuItem("Find Replacement...");
+    findItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_R, shortcutKey()));
+    findItem.setToolTipText("A section filled up? See other sections of that course that fit");
+    findItem.addActionListener(event -> showReplaceDialog(controller, options, timetable));
+    JMenuItem undoItem = new JMenuItem("Undo Replace");
+    undoItem.setToolTipText("Put back the timetable from before the last replacement");
+    undoItem.addActionListener(event -> undoReplace(controller));
+    menu.addSeparator();
+    menu.add(findItem);
+    menu.add(undoItem);
+  }
+
+  /**
+   * Undoes the last replacement and redraws the timetable.
+   *
+   * @param controller the replace-section controller
+   */
+  void undoReplace(ReplaceSectionController controller) {
+    controller.undo();
+    afterAction.run();
+  }
+
+  private void showReplaceDialog(ReplaceSectionController controller,
+      ReplaceSectionViewModel options, TimetableViewModel timetable) {
+    JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Find Replacement");
+    dialog.setModal(true);
+    dialog.setContentPane(new ReplaceSectionPanel(controller, options, timetable, () -> {
+      dialog.dispose();
+      afterAction.run();
+    }));
+    dialog.pack();
+    dialog.setLocationRelativeTo(parent());
+    dialog.setVisible(true);
   }
 
   /**
