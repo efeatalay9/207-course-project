@@ -1,0 +1,393 @@
+[
+  {
+    "id": "fit-CSC108H1",
+    "code": "CSC108H1",
+    "name": "Fictional UC-05 demonstration",
+    "campus": "St. George",
+    "sessions": [
+      "20269"
+    ],
+    "sectionCode": "F",
+    "cancelInd": "N",
+    "primaryTeachMethod": "LEC",
+    "notes": [
+      {
+        "name": "Course Note",
+        "type": "COURSE",
+        "content": "Fictional rule: choose one lecture. No other components."
+      }
+    ],
+    "sections": [
+      {
+        "name": "LEC0101",
+        "sectionNumber": "0101",
+        "teachMethod": "LEC",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 1,
+              "millisofday": 36000000
+            },
+            "end": {
+              "day": 1,
+              "millisofday": 39600000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fit-CSC148H1",
+    "code": "CSC148H1",
+    "name": "Fictional UC-05 demonstration",
+    "campus": "St. George",
+    "sessions": [
+      "20269"
+    ],
+    "sectionCode": "F",
+    "cancelInd": "N",
+    "primaryTeachMethod": "LEC",
+    "notes": [
+      {
+        "name": "Course Note",
+        "type": "COURSE",
+        "content": "Fictional rule: choose one lecture and one linked tutorial."
+      }
+    ],
+    "sections": [
+      {
+        "name": "LEC0101",
+        "sectionNumber": "0101",
+        "teachMethod": "LEC",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 2,
+              "millisofday": 36000000
+            },
+            "end": {
+              "day": 2,
+              "millisofday": 39600000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      },
+      {
+        "name": "TUT0101",
+        "sectionNumber": "0101",
+        "teachMethod": "TUT",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [
+          {
+            "teachMethod": "LEC",
+            "sectionNumber": "0101"
+          }
+        ],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 1,
+              "millisofday": 37800000
+            },
+            "end": {
+              "day": 1,
+              "millisofday": 41400000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      },
+      {
+        "name": "TUT0201",
+        "sectionNumber": "0201",
+        "teachMethod": "TUT",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [
+          {
+            "teachMethod": "LEC",
+            "sectionNumber": "0101"
+          }
+        ],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 1,
+              "millisofday": 39600000
+            },
+            "end": {
+              "day": 1,
+              "millisofday": 43200000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      },
+      {
+        "name": "TUT0301",
+        "sectionNumber": "0301",
+        "teachMethod": "TUT",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [
+          {
+            "teachMethod": "LEC",
+            "sectionNumber": "0101"
+          }
+        ],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 4,
+              "millisofday": 46800000
+            },
+            "end": {
+              "day": 4,
+              "millisofday": 50400000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fit-CSC207H1",
+    "code": "CSC207H1",
+    "name": "Fictional UC-05 demonstration",
+    "campus": "St. George",
+    "sessions": [
+      "20269"
+    ],
+    "sectionCode": "F",
+    "cancelInd": "N",
+    "primaryTeachMethod": "LEC",
+    "notes": [
+      {
+        "name": "Course Note",
+        "type": "COURSE",
+        "content": "Fictional rule: choose one lecture and its linked tutorial."
+      }
+    ],
+    "sections": [
+      {
+        "name": "LEC0101",
+        "sectionNumber": "0101",
+        "teachMethod": "LEC",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 2,
+              "millisofday": 36000000
+            },
+            "end": {
+              "day": 2,
+              "millisofday": 39600000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      },
+      {
+        "name": "TUT0101",
+        "sectionNumber": "0101",
+        "teachMethod": "TUT",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [
+          {
+            "teachMethod": "LEC",
+            "sectionNumber": "0101"
+          }
+        ],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 1,
+              "millisofday": 37800000
+            },
+            "end": {
+              "day": 1,
+              "millisofday": 41400000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fit-MAT137Y1",
+    "code": "MAT137Y1",
+    "name": "Fictional UC-05 demonstration",
+    "campus": "St. George",
+    "sessions": [
+      "20269"
+    ],
+    "sectionCode": "F",
+    "cancelInd": "N",
+    "primaryTeachMethod": "LEC",
+    "notes": [
+      {
+        "name": "Course Note",
+        "type": "COURSE",
+        "content": "Fictional ambiguous component rules: verify with the department."
+      }
+    ],
+    "sections": [
+      {
+        "name": "LEC0101",
+        "sectionNumber": "0101",
+        "teachMethod": "LEC",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 3,
+              "millisofday": 32400000
+            },
+            "end": {
+              "day": 3,
+              "millisofday": 36000000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      },
+      {
+        "name": "TUT0101",
+        "sectionNumber": "0101",
+        "teachMethod": "TUT",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 5,
+              "millisofday": 32400000
+            },
+            "end": {
+              "day": 5,
+              "millisofday": 36000000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fit-CSC209H1",
+    "code": "CSC209H1",
+    "name": "Fictional UC-05 demonstration",
+    "campus": "St. George",
+    "sessions": [
+      "20269"
+    ],
+    "sectionCode": "F",
+    "cancelInd": "N",
+    "primaryTeachMethod": "LEC",
+    "notes": [
+      {
+        "name": "Course Note",
+        "type": "COURSE",
+        "content": "Fictional rule: choose one lecture and its linked tutorial."
+      }
+    ],
+    "sections": [
+      {
+        "name": "LEC0101",
+        "sectionNumber": "0101",
+        "teachMethod": "LEC",
+        "cancelInd": "N",
+        "tbaInd": "N",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [],
+        "meetingTimes": [
+          {
+            "start": {
+              "day": 2,
+              "millisofday": 36000000
+            },
+            "end": {
+              "day": 2,
+              "millisofday": 39600000
+            },
+            "sessionCode": "20269",
+            "repetition": "WEEKLY",
+            "repetitionTime": "ONCE_A_WEEK"
+          }
+        ]
+      },
+      {
+        "name": "TUT0101",
+        "sectionNumber": "0101",
+        "teachMethod": "TUT",
+        "cancelInd": "N",
+        "tbaInd": "Y",
+        "subTitle": "",
+        "notes": [],
+        "linkedMeetingSections": [
+          {
+            "teachMethod": "LEC",
+            "sectionNumber": "0101"
+          }
+        ],
+        "meetingTimes": []
+      }
+    ]
+  }
+]

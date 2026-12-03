@@ -1,6 +1,9 @@
 package view;
 
+import interfaceadapter.addcombination.AddCombinationController;
 import interfaceadapter.addsection.AddSectionController;
+import interfaceadapter.findfit.FindFittingCoursesController;
+import interfaceadapter.findfit.FindFittingCoursesViewModel;
 import interfaceadapter.overlaps.CheckSectionOverlapsController;
 import interfaceadapter.searchcourses.SearchCoursesController;
 import interfaceadapter.searchcourses.SearchCoursesViewModel;
@@ -49,6 +52,9 @@ public final class SearchView {
   private final DefaultListModel<SectionChoice> sectionChoices = new DefaultListModel<>();
   private final JList<SectionChoice> sectionList = new SectionChoiceList(sectionChoices);
   private boolean searching;
+  private final JPanel fitContainer = new JPanel(new BorderLayout());
+  private CourseFitPanel fitPanel;
+  private List<String> currentOfferingIds = List.of();
   private CheckSectionOverlapsController overlaps;
 
   /**
@@ -132,8 +138,58 @@ public final class SearchView {
   /** Connects optional overlap warnings after the composition root creates the search window. */
   public void setOverlapController(CheckSectionOverlapsController overlaps) {
     this.overlaps = overlaps;
-    timetablePanel.setOnSelectionsChanged(this::refreshOverlapWarnings);
+    timetablePanel.setOnSelectionsChanged(this::refreshSelectionFeedback);
     refreshOverlapWarnings();
+  }
+
+  /** Adds the independent fit display without replacing existing per-section warnings. */
+  public void setFitController(
+      FindFittingCoursesController fit,
+      FindFittingCoursesViewModel fitModel,
+      AddCombinationController addCombination) {
+    fitPanel =
+        new CourseFitPanel(
+            fit,
+            fitModel,
+            this::showSection,
+            addCombination,
+            () -> {
+              timetablePanel.refresh();
+              refreshSelectionFeedback();
+            });
+    fitContainer.add(fitPanel, BorderLayout.CENTER);
+    frame.addWindowListener(
+        new java.awt.event.WindowAdapter() {
+          @Override
+          public void windowClosed(java.awt.event.WindowEvent event) {
+            fitPanel.refresh(List.of());
+          }
+        });
+    refreshSelectionFeedback();
+    fitContainer.revalidate();
+  }
+
+  // Showing a recommendation only selects its row; the separate Add action changes the timetable.
+  private void showSection(String offeringId, String sectionName) {
+    for (int index = 0; index < sectionChoices.size(); index++) {
+      SectionChoice choice = sectionChoices.get(index);
+      if (choice.offeringId().equals(offeringId) && choice.sectionName().equals(sectionName)) {
+        sectionList.setSelectedIndex(index);
+        sectionList.ensureIndexIsVisible(index);
+        sectionList.requestFocusInWindow();
+        return;
+      }
+    }
+  }
+
+  /**
+   * Refreshes both independent checks after selections change, including future Open Plan wiring.
+   */
+  public void refreshSelectionFeedback() {
+    refreshOverlapWarnings();
+    if (fitPanel != null) {
+      fitPanel.refresh(currentOfferingIds);
+    }
   }
 
   /** Opens the window and focuses the first control needed for a search. */
@@ -263,8 +319,11 @@ public final class SearchView {
         new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(results), sectionsPanel);
     split.setResizeWeight(0.65);
     // Search results on top, the weekly timetable below; the divider can be dragged.
-    JSplitPane vertical = new JSplitPane(JSplitPane.VERTICAL_SPLIT, split, timetablePanel);
-    vertical.setResizeWeight(0.4);
+    JPanel searchArea = new JPanel(new BorderLayout(8, 8));
+    searchArea.add(fitContainer, BorderLayout.NORTH);
+    searchArea.add(split, BorderLayout.CENTER);
+    JSplitPane vertical = new JSplitPane(JSplitPane.VERTICAL_SPLIT, searchArea, timetablePanel);
+    vertical.setResizeWeight(0.6);
     panel.add(vertical, BorderLayout.CENTER);
 
     return panel;
@@ -278,7 +337,7 @@ public final class SearchView {
       addSectionController.addSection(selected.offeringId(), selected.sectionName());
     }
     timetablePanel.refresh();
-    refreshOverlapWarnings();
+    refreshSelectionFeedback();
   }
 
   private void search() {
@@ -329,14 +388,19 @@ public final class SearchView {
   }
 
   private void showStatus(String title, String detail) {
+    currentOfferingIds = List.of();
     heading.setText(title);
     results.setText(detail);
     results.setCaretPosition(0);
     sectionChoices.clear();
+    if (fitPanel != null) {
+      fitPanel.refresh(List.of());
+    }
   }
 
   // Replace old results completely so errors and empty searches never show stale courses.
   private void render() {
+    currentOfferingIds = viewModel.state().offeringIds();
     // Disable HTML parsing of user-supplied query text in the heading.
     heading.putClientProperty("html.disable", Boolean.TRUE);
     heading.setText(viewModel.state().heading());
@@ -347,7 +411,7 @@ public final class SearchView {
     for (SectionChoice choice : viewModel.state().sectionChoices()) {
       sectionChoices.addElement(choice);
     }
-    refreshOverlapWarnings();
+    refreshSelectionFeedback();
   }
 
   // Current adapters resolve offering IDs from local memory. No HTTP request is made here.

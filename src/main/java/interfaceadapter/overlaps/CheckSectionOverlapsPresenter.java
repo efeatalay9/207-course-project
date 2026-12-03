@@ -52,6 +52,9 @@ public final class CheckSectionOverlapsPresenter implements CheckSectionOverlaps
   private void update(List<SectionChoice> choices) {
     model.update(
         new SearchCoursesViewModel.State(
-            model.state().heading(), model.state().details(), choices));
+            model.state().heading(),
+            model.state().details(),
+            choices,
+            model.state().offeringIds()));
   }
 }

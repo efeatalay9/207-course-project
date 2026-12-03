@@ -49,8 +49,9 @@ both conflicting meetings; removing a section refreshes the warnings immediately
 Back-to-back meetings do not overlap. Unverified recurrence shows **Possible
 overlap**, while missing or TBA data shows **Check times**.
 
-This is a time warning, not a complete **Fits My Timetable** result. Required
-lecture/tutorial/practical combinations are not yet validated. See the
+These per-section time warnings remain independent of the **Fits My Timetable**
+combination checker described below. Missing-component badges for manual edits
+remain separate planned work. See the
 [separate component-completeness design](docs/architecture.md#required-components-and-view-updates-planned).
 
 ### 5. Save and reopen my timetable (Leon) — In progress
@@ -60,12 +61,37 @@ so I can continue planning without rebuilding my schedule.
 
 https://github.com/efeatalay9/207-course-project/issues/14
 
-### 6. Find courses that fit my timetable (Matthew) - In progress
+### 6. Find courses that fit my timetable (Matthew) — Implemented on this branch
 
 As a student, I want to find courses with a complete set of sections that
 fits my current timetable so I can narrow down my options.
 
 https://github.com/efeatalay9/207-course-project/issues/11
+
+Enable **Fits My Timetable** to check the searched offerings against existing
+selected course sections. The compact menu shows complete, verified
+lecture/tutorial/practical combinations, **No fitting combination**, or
+**Needs review**. Choose among up to ten alternatives; **Details** and **Show**
+follow the selected option. A limited search explicitly says **first N
+combinations**, so the displayed list is not mistaken for every possible choice.
+
+**Add this combination** rechecks the exact selected option and adds its missing
+sections together. It preserves existing selections, prevents duplicates, and
+adds nothing if the option is no longer valid. Checking or browsing options does
+not change the timetable. Conflicting sections remain visible and addable through
+the individual **Add to Timetable** action.
+
+**Scope:** this UC-05 slice covers selected course meetings, complete linked
+choices, alternative suggestions, and explicit addition of a chosen combination.
+Personal time blocks, whole-timetable generation, automatic replacement, and
+missing-component badges after manual edits remain outside this slice. Current
+component-rule coverage is four fictional demo rules and one reviewed archived
+CHM327H1 offering; other unverified offerings show **Needs review**. The broader
+UC-05 requirement is not fully complete until the personal-block scope is resolved.
+
+**Try it:** double-click `Run Course Fit Demo.command`. See the
+[demo steps, architecture, supported data, and team handoff](docs/uc05-course-fit.md).
+
 
 ### 7. Check prerequisites against my completed courses (Jingyan)
 
@@ -117,7 +143,7 @@ https://github.com/efeatalay9/207-course-project/issues/10
 
 | Team member | Implemented foundation | Current lead use case | Status |
 | --- | --- | --- | --- |
-| Matthew Chen | Course search and overlap warnings | Story 6 · Find courses that fit my timetable (UC-05) | Planned |
+| Matthew Chen | Course search and overlap warnings | Story 6 · Find courses that fit my timetable (UC-05) | Implemented on this branch; limited rule coverage |
 | Jingyan Lin | Add a section and view its meeting times | Story 7 · Check prerequisites (UC-07) | Planned |
 | Vincent He | View the weekly grid and remove a section | Story 8 · Check walking time (UC-08) | Planned |
 | Efe Atalay | Live catalogue integration | Story 9 · Compare generated timetables (UC-11) | Planned |
@@ -143,11 +169,12 @@ This build combines the live catalogue with validated section addition. Students
 
 | Entity | Main fields | Behaviour |
 | --- | --- | --- |
-| `CourseOffering` | Offering ID, course code, title, campus, sessions, term, cancellation, sections | `id()`, `sessions()`, and `sections()` identify the offering and give its section choices. |
+| `CourseOffering` | Offering ID, course code, title, campus, sessions, term, cancellation, sections, component requirements | `id()`, `sessions()`, and `sections()` identify the offering and give its section choices. |
+| `ComponentRequirements` | Required/optional teaching methods, verification status, source evidence | Distinguishes reviewed component rules from unknown requirements. |
 | `Section` | Section name, teaching method, cancellation and TBA status, meeting times, linked sections | `name()`, `meetings()`, and `linkedSections()` provide meeting and linkage data within the offering. |
 | `MeetingTime` | Day, start/end, session, recurrence, location | `day()`, `start()`, `end()`, and `session()` describe the meeting's scheduled time. |
 | `SelectedSection` | Offering ID and section name | `offeringId()` and `sectionName()` identify a section in a specific offering. |
-| `Timetable` | Ordered set of selected sections | `addSection()`, `removeSection()`, `contains()`, and `selections()` manage chosen sections. Locks and personal blocks are planned. |
+| `Timetable` | Ordered set of selected sections | `addSection()`, `addSections()`, `removeSection()`, `contains()`, and `selections()` manage chosen sections. Locks and personal blocks are planned. |
 | `CoursePlan` and `AcademicProfile` | Basket and term preferences. Completed course codes and optional grades. | Planned. Stores generation choices and the local facts used in prerequisite checking. |
 
 ## API usage and persistence
@@ -188,11 +215,34 @@ its clash; `PRA0101` starts immediately after the lecture and is initially unfla
 Add the tutorial anyway, inspect both highlighted grid blocks, then remove it to
 clear the warnings. [Full manual walkthrough](docs/testing.md#non-blocking-overlap-warnings)
 
+For the UC-05 combination picker and direct-add demo, double-click
+`Run Course Fit Demo.command` or run:
+
+```sh
+./run.sh --catalog examples/fit-courses.json
+```
+
+Add `CSC108H1 LEC0101`, search `CSC148H1`, and enable **Fits My Timetable**.
+Choose `LEC0101 + TUT0301` from the two alternatives, then click **Add this
+combination**. Both sections appear in the timetable; a repeated click adds no
+duplicates. [Full walkthrough and uncertain/no-fit examples](docs/uc05-course-fit.md#try-the-desktop-flow)
+
 ## Development and review
 
 Keep application rules behind use-case boundaries. The [search wiring](src/main/java/app/SearchApplication.java) and [Add Section flow](docs/architecture.md#add-section) show how controllers, interactors, presenters, and catalogue adapters connect.
 
-The overlap build passes **132 tests**, including interval boundaries, warning refresh, checker substitution, and Swing-component regressions. JaCoCo measures **100% line coverage in domain and use-case packages**. Strict Checkstyle passes on the changed Java files; older untouched files can still have findings. See the [current validation results](docs/testing.md#overlap-change-validation). Maven includes the course's Google Checkstyle rules. Use the scoped check for the Java files in a PR and run the full report to see existing findings. [Testing and style commands](docs/testing.md#style-and-coverage-work) · [Code-review guide](docs/code-review.md) · [Dated milestones](docs/project-plan.md#timeline-and-completion-evidence)
+The current UC-05 branch passes **164 tests**, including the compiled
+architecture check, alternative enumeration, exact-combination addition, stale
+choices, and Swing interaction regressions. Google Checkstyle reports **zero
+violations on the changed Java files**. JaCoCo reports 100% line coverage for the
+new `usecase/findfit` and `usecase/addcombination` packages; existing inner-layer
+gaps elsewhere remain, so this is not a claim of full-project coverage. The
+packaged desktop was checked with the fictional fit fixture. Validation used
+JDK 25 targeting Java 17; a separate Java 17 runtime check has not been performed.
+[UC-05 validation and limitations](docs/uc05-course-fit.md) ·
+[Testing and style commands](docs/testing.md#style-and-coverage-work) ·
+[Code-review guide](docs/code-review.md) ·
+[Dated milestones](docs/project-plan.md#timeline-and-completion-evidence)
 
 
 ### SOLID and future view changes
@@ -207,4 +257,6 @@ selection-completeness use case should report a missing or incompatible required
 lecture/tutorial/practical, and its presenter should expose a separate badge such
 as **Tutorial required — choose one linked to LEC0101**. The view renders the
 status without determining requirements itself. Unknown source rules must show
-**Needs review**, not a guessed requirement. This check is planned, not implemented.
+**Needs review**, not a guessed requirement. This standalone badge check is planned. The implemented UC-05 checker already
+requires complete verified combinations before recommending or adding them;
+it does not add missing-component badges to manually edited selections.

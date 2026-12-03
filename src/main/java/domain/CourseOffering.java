@@ -15,6 +15,7 @@ import java.util.Optional;
  * @param termDesignation the catalogue's term label
  * @param cancelled the offering's cancellation status
  * @param sections the lectures, tutorials, and practicals associated with this offering
+ * @param requirements verified component rules, or an explicit unknown result
  */
 public record CourseOffering(
     String id,
@@ -24,7 +25,8 @@ public record CourseOffering(
     List<String> sessions,
     String termDesignation,
     StatusFlag cancelled,
-    List<Section> sections) {
+    List<Section> sections,
+    ComponentRequirements requirements) {
   /** Validates the identifiers and takes immutable copies of the sessions and sections. */
   public CourseOffering {
     Objects.requireNonNull(id, "id");
@@ -38,6 +40,29 @@ public record CourseOffering(
     }
     sessions = List.copyOf(sessions);
     sections = List.copyOf(sections);
+    Objects.requireNonNull(requirements, "requirements");
+  }
+
+  /** Preserves callers that have no verified component evidence. */
+  public CourseOffering(
+      String id,
+      String code,
+      String title,
+      String campus,
+      List<String> sessions,
+      String termDesignation,
+      StatusFlag cancelled,
+      List<Section> sections) {
+    this(
+        id,
+        code,
+        title,
+        campus,
+        sessions,
+        termDesignation,
+        cancelled,
+        sections,
+        ComponentRequirements.unknown());
   }
 
   /**

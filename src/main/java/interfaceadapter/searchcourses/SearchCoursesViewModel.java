@@ -26,12 +26,27 @@ public final class SearchCoursesViewModel {
     private final String heading;
     private final String details;
     private final List<SectionChoice> sectionChoices;
+    private final List<String> offeringIds;
 
     /** Creates display text and a read-only list of selectable sections. */
     public State(String heading, String details, List<SectionChoice> sectionChoices) {
+      this(
+          heading,
+          details,
+          sectionChoices,
+          sectionChoices.stream().map(SectionChoice::offeringId).distinct().toList());
+    }
+
+    /** Retains offerings without sections so fit checks can explain missing component data. */
+    public State(
+        String heading,
+        String details,
+        List<SectionChoice> sectionChoices,
+        List<String> offeringIds) {
       this.heading = heading;
       this.details = details;
       this.sectionChoices = List.copyOf(sectionChoices);
+      this.offeringIds = List.copyOf(offeringIds);
     }
 
     /** Creates a message with no selectable results. */
@@ -47,6 +62,13 @@ public final class SearchCoursesViewModel {
     /** Returns the formatted offering details. */
     public String details() {
       return details;
+    }
+
+    /**
+     * Returns exact identities from the successful search, including offerings without sections.
+     */
+    public List<String> offeringIds() {
+      return offeringIds;
     }
 
     /** Returns the selectable sections, including their independent warning decorations. */

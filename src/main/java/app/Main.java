@@ -7,8 +7,13 @@ import dataaccess.catalog.JsonCatalogLoader;
 import dataaccess.catalog.TtbCourseCatalog;
 import domain.CourseOffering;
 import domain.Timetable;
+import interfaceadapter.addcombination.AddCombinationController;
+import interfaceadapter.addcombination.AddCombinationPresenter;
 import interfaceadapter.addsection.AddSectionController;
 import interfaceadapter.addsection.AddSectionPresenter;
+import interfaceadapter.findfit.FindFittingCoursesController;
+import interfaceadapter.findfit.FindFittingCoursesPresenter;
+import interfaceadapter.findfit.FindFittingCoursesViewModel;
 import interfaceadapter.overlaps.CheckSectionOverlapsController;
 import interfaceadapter.overlaps.CheckSectionOverlapsPresenter;
 import interfaceadapter.removesection.RemoveSectionController;
@@ -32,8 +37,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import javax.swing.SwingUtilities;
+import usecase.addcombination.AddCombinationInteractor;
 import usecase.addsection.AddSectionInteractor;
 import usecase.common.CatalogAccessException;
+import usecase.findfit.FindFittingCoursesInteractor;
+import usecase.findfit.LinkedCourseFitChecker;
 import usecase.overlaps.CheckSectionOverlapsInteractor;
 import usecase.overlaps.SectionOverlapChecker;
 import usecase.removesection.RemoveSectionInteractor;
@@ -225,6 +233,20 @@ public final class Main {
           new CheckSectionOverlapsController(
               new CheckSectionOverlapsInteractor(
                   timetable, overlapCheck, new CheckSectionOverlapsPresenter(viewModel))));
+      FindFittingCoursesViewModel fitModel = new FindFittingCoursesViewModel();
+      desktopView.setFitController(
+          new FindFittingCoursesController(
+              timetable,
+              new FindFittingCoursesInteractor(
+                  offeringLookup, new LinkedCourseFitChecker(overlapCheck)),
+              new FindFittingCoursesPresenter(fitModel)),
+          fitModel,
+          new AddCombinationController(
+              new AddCombinationInteractor(
+                  timetable,
+                  offeringLookup,
+                  new LinkedCourseFitChecker(overlapCheck),
+                  new AddCombinationPresenter(fitModel, timetableModel))));
       desktopView.show();
       output.println("Desktop search window opened.");
       output.flush();

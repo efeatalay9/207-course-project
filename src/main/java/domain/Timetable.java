@@ -11,79 +11,101 @@ import java.util.Set;
 /**
  * Tracks the sections selected for a timetable.
  *
- * <p>Sections are identified by their offering ID and their name within that offering,
- * because a section name such as LEC0101 is only unique inside one offering.
- * Selections keep the order in which they were added so the timetable displays them
- * predictably.
+ * <p>Sections are identified by their offering ID and their name within that offering, because a
+ * section name such as LEC0101 is only unique inside one offering. Selections keep the order in
+ * which they were added so the timetable displays them predictably.
  */
 public final class Timetable {
-    private final Map<String, Set<String>> sectionsByOffering = new LinkedHashMap<>();
+  private final Map<String, Set<String>> sectionsByOffering = new LinkedHashMap<>();
 
-    /**
-     * Adds a section to the timetable.
-     *
-     * @param offeringId the ID of the course offering
-     * @param sectionName the section name within that offering
-     * @return true if the section was added, or false if it was already selected
-     */
-    public boolean addSection(String offeringId, String sectionName) {
-        Set<String> sections = sectionsByOffering.get(offeringId);
+  /**
+   * Adds a section to the timetable.
+   *
+   * @param offeringId the ID of the course offering
+   * @param sectionName the section name within that offering
+   * @return true if the section was added, or false if it was already selected
+   */
+  public boolean addSection(String offeringId, String sectionName) {
+    Set<String> sections = sectionsByOffering.get(offeringId);
 
-        if (sections == null) {
-            sections = new LinkedHashSet<>();
-            sectionsByOffering.put(offeringId, sections);
-        }
-
-        return sections.add(sectionName);
+    if (sections == null) {
+      sections = new LinkedHashSet<>();
+      sectionsByOffering.put(offeringId, sections);
     }
 
-    /**
-     * Removes a section from the timetable.
-     *
-     * @param offeringId the ID of the course offering
-     * @param sectionName the section name within that offering
-     * @return true if the section was removed, or false if it was not selected
-     */
-    public boolean removeSection(String offeringId, String sectionName) {
-        Set<String> sections = sectionsByOffering.get(offeringId);
+    return sections.add(sectionName);
+  }
 
-        if (sections == null || !sections.remove(sectionName)) {
-            return false;
-        }
+  /**
+   * Adds a validated batch on the timetable's owning thread. All input validation happens before
+   * mutation; duplicate selections are retained only once. Observers refresh after this returns.
+   *
+   * @param sections the complete choice to add
+   * @return how many selections were newly added
+   */
+  public int addSections(List<SelectedSection> sections) {
+    List<SelectedSection> snapshot = List.copyOf(sections);
+    for (SelectedSection section : snapshot) {
+      if (section.offeringId().isBlank() || section.sectionName().isBlank()) {
+        throw new IllegalArgumentException("Selections need nonblank identities.");
+      }
+    }
+    int added = 0;
+    for (SelectedSection section : snapshot) {
+      if (addSection(section.offeringId(), section.sectionName())) {
+        added++;
+      }
+    }
+    return added;
+  }
 
-        if (sections.isEmpty()) {
-            sectionsByOffering.remove(offeringId);
-        }
+  /**
+   * Removes a section from the timetable.
+   *
+   * @param offeringId the ID of the course offering
+   * @param sectionName the section name within that offering
+   * @return true if the section was removed, or false if it was not selected
+   */
+  public boolean removeSection(String offeringId, String sectionName) {
+    Set<String> sections = sectionsByOffering.get(offeringId);
 
-        return true;
+    if (sections == null || !sections.remove(sectionName)) {
+      return false;
     }
 
-    /**
-     * Reports whether a section is currently selected.
-     *
-     * @param offeringId the ID of the course offering
-     * @param sectionName the section name within that offering
-     * @return true if the section is in the timetable
-     */
-    public boolean contains(String offeringId, String sectionName) {
-        Set<String> sections = sectionsByOffering.get(offeringId);
-        return sections != null && sections.contains(sectionName);
+    if (sections.isEmpty()) {
+      sectionsByOffering.remove(offeringId);
     }
 
-    /**
-     * Returns every selected section in the order it was added.
-     *
-     * @return a read-only list of selections; empty when nothing is selected
-     */
-    public List<SelectedSection> selections() {
-        List<SelectedSection> result = new ArrayList<>();
+    return true;
+  }
 
-        for (Map.Entry<String, Set<String>> entry : sectionsByOffering.entrySet()) {
-            for (String sectionName : entry.getValue()) {
-                result.add(new SelectedSection(entry.getKey(), sectionName));
-            }
-        }
+  /**
+   * Reports whether a section is currently selected.
+   *
+   * @param offeringId the ID of the course offering
+   * @param sectionName the section name within that offering
+   * @return true if the section is in the timetable
+   */
+  public boolean contains(String offeringId, String sectionName) {
+    Set<String> sections = sectionsByOffering.get(offeringId);
+    return sections != null && sections.contains(sectionName);
+  }
 
-        return Collections.unmodifiableList(result);
+  /**
+   * Returns every selected section in the order it was added.
+   *
+   * @return a read-only list of selections; empty when nothing is selected
+   */
+  public List<SelectedSection> selections() {
+    List<SelectedSection> result = new ArrayList<>();
+
+    for (Map.Entry<String, Set<String>> entry : sectionsByOffering.entrySet()) {
+      for (String sectionName : entry.getValue()) {
+        result.add(new SelectedSection(entry.getKey(), sectionName));
+      }
     }
+
+    return Collections.unmodifiableList(result);
+  }
 }

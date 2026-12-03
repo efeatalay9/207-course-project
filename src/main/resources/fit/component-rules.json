@@ -1,0 +1,291 @@
+[
+  {
+    "offeringId": "fit-CSC108H1",
+    "required": [
+      "LEC"
+    ],
+    "optional": [],
+    "source": "Fictional UC-05 fixture; explicit rules in course notes.",
+    "evidence": {
+      "code": "CSC108H1",
+      "sessions": [
+        "20269"
+      ],
+      "primaryTeachMethod": "LEC",
+      "notes": [
+        {
+          "name": "Course Note",
+          "type": "COURSE",
+          "content": "Fictional rule: choose one lecture. No other components."
+        }
+      ],
+      "sections": [
+        {
+          "name": "LEC0101",
+          "teachMethod": "LEC",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": []
+        }
+      ]
+    }
+  },
+  {
+    "offeringId": "fit-CSC148H1",
+    "required": [
+      "LEC",
+      "TUT"
+    ],
+    "optional": [],
+    "source": "Fictional UC-05 fixture; explicit rules in course notes.",
+    "evidence": {
+      "code": "CSC148H1",
+      "sessions": [
+        "20269"
+      ],
+      "primaryTeachMethod": "LEC",
+      "notes": [
+        {
+          "name": "Course Note",
+          "type": "COURSE",
+          "content": "Fictional rule: choose one lecture and one linked tutorial."
+        }
+      ],
+      "sections": [
+        {
+          "name": "LEC0101",
+          "teachMethod": "LEC",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": []
+        },
+        {
+          "name": "TUT0101",
+          "teachMethod": "TUT",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": [
+            {
+              "teachMethod": "LEC",
+              "sectionNumber": "0101"
+            }
+          ]
+        },
+        {
+          "name": "TUT0201",
+          "teachMethod": "TUT",
+          "sectionNumber": "0201",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": [
+            {
+              "teachMethod": "LEC",
+              "sectionNumber": "0101"
+            }
+          ]
+        },
+        {
+          "name": "TUT0301",
+          "teachMethod": "TUT",
+          "sectionNumber": "0301",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": [
+            {
+              "teachMethod": "LEC",
+              "sectionNumber": "0101"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "offeringId": "fit-CSC207H1",
+    "required": [
+      "LEC",
+      "TUT"
+    ],
+    "optional": [],
+    "source": "Fictional UC-05 fixture; explicit rules in course notes.",
+    "evidence": {
+      "code": "CSC207H1",
+      "sessions": [
+        "20269"
+      ],
+      "primaryTeachMethod": "LEC",
+      "notes": [
+        {
+          "name": "Course Note",
+          "type": "COURSE",
+          "content": "Fictional rule: choose one lecture and its linked tutorial."
+        }
+      ],
+      "sections": [
+        {
+          "name": "LEC0101",
+          "teachMethod": "LEC",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": []
+        },
+        {
+          "name": "TUT0101",
+          "teachMethod": "TUT",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": [
+            {
+              "teachMethod": "LEC",
+              "sectionNumber": "0101"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "offeringId": "fit-CSC209H1",
+    "required": [
+      "LEC",
+      "TUT"
+    ],
+    "optional": [],
+    "source": "Fictional UC-05 fixture; explicit rules in course notes.",
+    "evidence": {
+      "code": "CSC209H1",
+      "sessions": [
+        "20269"
+      ],
+      "primaryTeachMethod": "LEC",
+      "notes": [
+        {
+          "name": "Course Note",
+          "type": "COURSE",
+          "content": "Fictional rule: choose one lecture and its linked tutorial."
+        }
+      ],
+      "sections": [
+        {
+          "name": "LEC0101",
+          "teachMethod": "LEC",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": []
+        },
+        {
+          "name": "TUT0101",
+          "teachMethod": "TUT",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [],
+          "linkedMeetingSections": [
+            {
+              "teachMethod": "LEC",
+              "sectionNumber": "0101"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "offeringId": "69dd3ea4830c3634bbb69919",
+    "required": [
+      "LEC",
+      "PRA"
+    ],
+    "optional": [],
+    "source": "U of T TTB archive 2026-09-05: CHM327H1 course notes require LEC0101/PRA0101 or LEC0102/PRA0201; structured links checked against those notes.",
+    "evidence": {
+      "code": "CHM327H1",
+      "sessions": [
+        "20269"
+      ],
+      "primaryTeachMethod": "LEC",
+      "notes": [
+        {
+          "name": "Course Note",
+          "type": "COURSE",
+          "content": "<p><strong>Timetable Instructions</strong></p><p>Students enrolling in LEC0101 section need to enroll in PRA0101.</p><p>Students enrolling in LEC0102 section need to enroll in PRA0201.</p>"
+        }
+      ],
+      "sections": [
+        {
+          "name": "PRA0101",
+          "teachMethod": "PRA",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [
+            {
+              "name": "Section Note",
+              "type": "SECTION",
+              "content": ""
+            }
+          ],
+          "linkedMeetingSections": [
+            {
+              "teachMethod": "LEC",
+              "sectionNumber": "0101",
+              "type": null
+            }
+          ]
+        },
+        {
+          "name": "LEC0101",
+          "teachMethod": "LEC",
+          "sectionNumber": "0101",
+          "subTitle": "",
+          "notes": [
+            {
+              "name": "Section Note",
+              "type": "SECTION",
+              "content": ""
+            }
+          ],
+          "linkedMeetingSections": []
+        },
+        {
+          "name": "PRA0201",
+          "teachMethod": "PRA",
+          "sectionNumber": "0201",
+          "subTitle": "",
+          "notes": [
+            {
+              "name": "Section Note",
+              "type": "SECTION",
+              "content": ""
+            }
+          ],
+          "linkedMeetingSections": [
+            {
+              "teachMethod": "LEC",
+              "sectionNumber": "0102",
+              "type": null
+            }
+          ]
+        },
+        {
+          "name": "LEC0102",
+          "teachMethod": "LEC",
+          "sectionNumber": "0102",
+          "subTitle": "",
+          "notes": [
+            {
+              "name": "Section Note",
+              "type": "SECTION",
+              "content": ""
+            }
+          ],
+          "linkedMeetingSections": []
+        }
+      ]
+    }
+  }
+]

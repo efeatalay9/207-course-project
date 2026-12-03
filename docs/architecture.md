@@ -201,5 +201,13 @@ such rule.
    unknown rule, and a removal that reintroduces a warning. Test that changing
    completeness status preserves any independent time-overlap warnings.
 
-This is an implementation handoff, not a claim that mandatory-component badges
-or a full Fits My Timetable feature are already present.
+This is a handoff for the separate missing-component badges. The UC-05 slice
+below checks complete combinations before recommending or adding them; it does
+not implement these badges for manual timetable edits.
+
+### UC-05 fit implementation
+
+The course-fit slice uses a separate checker port, interactor, presenter,
+view model, and Swing panel. Reviewed component evidence prevents a missing
+tutorial from being mistaken for a complete choice. Existing overlap warnings
+remain independent. See [implementation and supported-data limits](uc05-course-fit.md).
