@@ -38,6 +38,8 @@ public final class SearchView {
   private final SearchCoursesViewModel viewModel;
   private final CourseCodeDropdown dropdown;
   private final JFrame frame = new JFrame("Course search — CSC207");
+  private final CatOverlay cats =
+      new CatOverlay(frame.getLayeredPane(), java.nio.file.Path.of("cats"));
   private final JTextField codeField = new JTextField(22);
   private final JButton searchButton = new JButton("Search");
   private final JComboBox<FilterChoice> sessionPicker = new JComboBox<>();
@@ -284,6 +286,10 @@ public final class SearchView {
   private void search() {
     dropdown.dismiss();
     String code = codeField.getText();
+    if ("show cat".equalsIgnoreCase(code.strip())) {
+      cats.showRandom();
+      return;
+    }
     if (!live) {
       controller.search(code);
       render();
