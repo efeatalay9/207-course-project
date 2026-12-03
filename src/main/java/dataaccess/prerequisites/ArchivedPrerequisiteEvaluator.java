@@ -43,13 +43,13 @@ public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluato
         request.completedCourses, grades, request.completeHistory, null, Map.of());
 
     PrerequisiteCatalog.Result result;
-    if (!request.live) {
+    if (request.bundledSnapshot) {
       result = catalog.check(request.offeringId, request.courseCode, profile);
     } else if (request.prerequisiteText.isEmpty()) {
       return new PrerequisiteEvaluation(
           PrerequisiteEvaluation.NEEDS_REVIEW,
           "",
-          "The live catalogue did not provide prerequisite wording for this offering.");
+          "The selected catalogue did not provide prerequisite wording for this offering.");
     } else {
       result = catalog.checkCurrent(
           request.offeringId,
@@ -64,7 +64,12 @@ public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluato
       status = PrerequisiteEvaluation.NO_PREREQUISITE_LISTED;
     }
 
-    return new PrerequisiteEvaluation(status, result.publishedText(), result.message());
+    String publishedEvidence = result.publishedText();
+    if (!result.notes().isEmpty()) {
+      publishedEvidence += "\n\nCatalogue notes:\n" + String.join("\n", result.notes());
+    }
+
+    return new PrerequisiteEvaluation(status, publishedEvidence, result.message());
   }
 
   private static String normalizePlainText(String text) {

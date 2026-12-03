@@ -12,7 +12,7 @@ public class CheckPrerequisitesRequest {
   public final Set<String> completedCourses;
   public final Map<String, Double> grades;
   public final boolean completeHistory;
-  public final boolean live;
+  public final boolean bundledSnapshot;
   public final Optional<String> prerequisiteText;
   public final List<String> prerequisiteNotes;
 
@@ -20,19 +20,19 @@ public class CheckPrerequisitesRequest {
       String offeringId, String courseCode, Set<String> completedCourses,
       Map<String, Double> grades, boolean completeHistory) {
     this(offeringId, courseCode, completedCourses, grades, completeHistory,
-        false, Optional.empty(), List.of());
+        true, Optional.empty(), List.of());
   }
 
   public CheckPrerequisitesRequest(
       String offeringId, String courseCode, Set<String> completedCourses,
       Map<String, Double> grades, boolean completeHistory,
-      boolean live, Optional<String> prerequisiteText, List<String> prerequisiteNotes) {
+      boolean bundledSnapshot, Optional<String> prerequisiteText, List<String> prerequisiteNotes) {
     this.offeringId = offeringId;
     this.courseCode = courseCode;
     this.completedCourses = Set.copyOf(completedCourses);
     this.grades = Map.copyOf(grades);
     this.completeHistory = completeHistory;
-    this.live = live;
+    this.bundledSnapshot = bundledSnapshot;
     this.prerequisiteText = prerequisiteText;
     this.prerequisiteNotes = List.copyOf(prerequisiteNotes);
   }

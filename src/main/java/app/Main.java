@@ -128,6 +128,7 @@ public final class Main {
             choices,
             "Live catalogue: U of T Timetable Builder",
             false,
+            false,
             input,
             output);
         return 0;
@@ -152,6 +153,7 @@ public final class Main {
           null,
           source,
           options.console(),
+          options.bundledSnapshot(),
           input,
           output);
       return 0;
@@ -179,6 +181,7 @@ public final class Main {
       SearchView.Filters filters,
       String source,
       boolean console,
+      boolean bundledSnapshot,
       Reader input,
       PrintWriter output)
       throws IOException {
@@ -239,8 +242,8 @@ public final class Main {
             new CheckPrerequisitesInteractor(
                 ArchivedPrerequisiteEvaluator.loadBundled(), prerequisitePresenter);
 
-        desktopView.setPrerequisiteChecker(
-            new CheckPrerequisitesController(prerequisiteInteractor), prerequisiteModel);
+        desktopView.setPrerequisiteChecker(new CheckPrerequisitesController(prerequisiteInteractor),
+            prerequisiteModel, bundledSnapshot);
       } catch (IOException exception) {
         output.println("Could not load prerequisite rules: " + exception.getMessage());
       }
@@ -269,7 +272,8 @@ public final class Main {
 
   // Startup options are separate from search requests and do not enter the use case.
   private record LaunchOptions(
-      boolean console, boolean sample, boolean help, boolean live, Path catalogue) {
+      boolean console, boolean sample, boolean help, boolean live, boolean bundledSnapshot,
+      Path catalogue) {
     // Reject conflicting data sources and unknown arguments instead of silently ignoring them.
     static LaunchOptions parse(String[] args) {
       boolean console = false;
@@ -301,6 +305,7 @@ public final class Main {
           sample,
           help,
           !console && sourceOptions == 0,
+          !sample && catalogue == null && (offline || console),
           catalogue == null ? Path.of(DEFAULT_CATALOGUE) : catalogue);
     }
   }

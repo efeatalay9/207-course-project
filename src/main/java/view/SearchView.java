@@ -60,6 +60,7 @@ public final class SearchView {
   private boolean searching;
   private CheckSectionOverlapsController overlaps;
   private CheckPrerequisitesController prerequisiteController;
+  private boolean bundledSnapshot;
   private CheckPrerequisitesViewModel prerequisiteModel;
   private String prerequisiteHistory = "";
   private boolean prerequisiteHistoryComplete;
@@ -151,9 +152,12 @@ public final class SearchView {
 
   /** Connects the prerequisite checker and its display model to this view. */
   public void setPrerequisiteChecker(
-      CheckPrerequisitesController controller, CheckPrerequisitesViewModel model) {
+      CheckPrerequisitesController controller,
+      CheckPrerequisitesViewModel model,
+      boolean bundledSnapshot) {
     this.prerequisiteController = controller;
     this.prerequisiteModel = model;
+    this.bundledSnapshot = bundledSnapshot;
   }
 
   /** Opens the window and focuses the first control needed for a search. */
@@ -396,7 +400,7 @@ public final class SearchView {
     prerequisiteController.check(
         selected.offeringId(), selected.courseCode(),
         completedCourses, grades, completeHistory.isSelected(),
-        live, selected.prerequisiteText(), selected.prerequisiteNotes());
+        bundledSnapshot, selected.prerequisiteText(), selected.prerequisiteNotes());
 
     JTextArea result = new JTextArea(
         prerequisiteModel.statusText() + "\n\n"

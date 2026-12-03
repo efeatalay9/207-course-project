@@ -1,4 +1,5 @@
 package usecase.checkprerequisites;
+
 import dataaccess.prerequisites.ArchivedPrerequisiteEvaluator;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CheckPrerequisitesInteractorTest {
   private static final String CSC207_OFFERING_ID = "69dd3ea4830c3634bbb69a45";
@@ -109,7 +111,7 @@ class CheckPrerequisitesInteractorTest {
         Set.of("CSC148H1"),
         Map.of("CSC148H1", 60.0),
         true,  // The student's course history is complete.
-        true,  // Treat the supplied wording as live catalogue data.
+        false,  // Treat the supplied wording as live catalogue data.
         Optional.of(currentWording),
         List.of());
 
@@ -118,6 +120,48 @@ class CheckPrerequisitesInteractorTest {
 
     assertEquals(PrerequisiteEvaluation.NEEDS_REVIEW, result.status());
     assertEquals(currentWording, result.publishedRequirement());
+  }
+
+  @Test
+  void changedCustomCatalogueRequirementNeedsReviewAndShowsCurrentWording()
+      throws IOException {
+    String currentWording = "At least 70% in CSC148H1";
+
+    CheckPrerequisitesRequest request = new CheckPrerequisitesRequest(
+        CSC207_OFFERING_ID,
+        "CSC207H1",
+        Set.of("CSC148H1"),
+        Map.of("CSC148H1", 60.0),
+        true,  // The student's course history is complete.
+        false, // A custom catalogue file uses the non-live path.
+        Optional.of(currentWording),
+        List.of());
+
+    PrerequisiteEvaluation result =
+        ArchivedPrerequisiteEvaluator.loadBundled().evaluate(request);
+
+    assertEquals(PrerequisiteEvaluation.NEEDS_REVIEW, result.status());
+    assertEquals(currentWording, result.publishedRequirement());
+  }
+
+  @Test
+  void customCatalogueWithoutPrerequisiteEvidenceNeedsReview()
+      throws IOException {
+
+    CheckPrerequisitesRequest request = new CheckPrerequisitesRequest(
+        CSC207_OFFERING_ID,
+        "CSC207H1",
+        Set.of("CSC148H1"),
+        Map.of("CSC148H1", 60.0),
+        true,  // The student's course history is complete.
+        false, // A custom catalogue file uses the non-live path.
+        Optional.empty(),
+        List.of());
+
+    PrerequisiteEvaluation result =
+        ArchivedPrerequisiteEvaluator.loadBundled().evaluate(request);
+
+    assertEquals(PrerequisiteEvaluation.NEEDS_REVIEW, result.status());
   }
 
   @Test
@@ -133,11 +177,49 @@ class CheckPrerequisitesInteractorTest {
     CheckPrerequisitesRequest liveRequest = new CheckPrerequisitesRequest(
         CSC207_OFFERING_ID, "CSC207H1",
         Set.of("CSC148H1"), Map.of("CSC148H1", 60.0), true,
-        true, Optional.of("<p>" + archived.publishedRequirement() + "</p>"),
+        false, Optional.of("<p>" + archived.publishedRequirement() + "</p>"),
         List.of("<p><strong>Timetable Instructions</strong></p>"
         + "<p>Students enrolled in LEC0101 must enrol in TUT0201</p>"));
 
     assertEquals(PrerequisiteEvaluation.MET, evaluator.evaluate(liveRequest).status());
+  }
+
+  @Test
+  void archivedQualifyingNoteAppearsInPublishedEvidence() throws IOException {
+    CheckPrerequisitesRequest request = new CheckPrerequisitesRequest(
+        "69f121157db0610dec33b94a",
+        "ACMD01H3",
+        Set.of("ACMC01H3"),
+        Map.of("ACMC01H3", 75.0),
+        true);
+
+    PrerequisiteEvaluation result =
+        ArchivedPrerequisiteEvaluator.loadBundled().evaluate(request);
+
+    assertEquals(PrerequisiteEvaluation.NEEDS_REVIEW, result.status());
+    assertTrue(result.publishedRequirement().contains("ACM Program Manager"));
+  }
+
+  @Test
+  void changedCatalogueNoteNeedsReviewAndShowsNote() throws IOException {
+    ArchivedPrerequisiteEvaluator evaluator =
+        ArchivedPrerequisiteEvaluator.loadBundled();
+
+    CheckPrerequisitesRequest archivedRequest = new CheckPrerequisitesRequest(
+        CSC207_OFFERING_ID, "CSC207H1",
+        Set.of("CSC148H1"), Map.of("CSC148H1", 60.0), true);
+    String wording = evaluator.evaluate(archivedRequest).publishedRequirement();
+
+    String currentNote = "Permission from the department is required.";
+    CheckPrerequisitesRequest currentRequest = new CheckPrerequisitesRequest(
+        CSC207_OFFERING_ID, "CSC207H1",
+        Set.of("CSC148H1"), Map.of("CSC148H1", 60.0),
+        true, false, Optional.of(wording), List.of(currentNote));
+
+    PrerequisiteEvaluation result = evaluator.evaluate(currentRequest);
+
+    assertEquals(PrerequisiteEvaluation.NEEDS_REVIEW, result.status());
+    assertTrue(result.publishedRequirement().contains(currentNote));
   }
 
 }

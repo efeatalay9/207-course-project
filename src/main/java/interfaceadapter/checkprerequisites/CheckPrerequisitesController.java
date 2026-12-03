@@ -18,10 +18,10 @@ public final class CheckPrerequisitesController {
   public void check(
       String offeringId, String courseCode, Set<String> completedCourses,
       Map<String, Double> grades, boolean completeHistory,
-      boolean live, Optional<String> prerequisiteText, List<String> prerequisiteNotes) {
+      boolean bundledSnapshot, Optional<String> prerequisiteText, List<String> prerequisiteNotes) {
     CheckPrerequisitesRequest request = new CheckPrerequisitesRequest(
         offeringId, courseCode, completedCourses, grades, completeHistory,
-        live, prerequisiteText, prerequisiteNotes);
+        bundledSnapshot, prerequisiteText, prerequisiteNotes);
     useCase.execute(request);
   }
 }
