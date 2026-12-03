@@ -44,6 +44,11 @@ import usecase.viewtimetable.ViewTimetableInteractor;
 import view.ConsoleSearchView;
 import view.SearchView;
 import view.WeeklyTimetablePanel;
+import dataaccess.prerequisites.ArchivedPrerequisiteEvaluator;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesPresenter;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
+import usecase.checkprerequisites.CheckPrerequisitesInteractor;
 
 /** Chooses the catalogue source and wires the desktop or console application. */
 public final class Main {
@@ -225,6 +230,21 @@ public final class Main {
           new CheckSectionOverlapsController(
               new CheckSectionOverlapsInteractor(
                   timetable, overlapCheck, new CheckSectionOverlapsPresenter(viewModel))));
+
+      try {
+        CheckPrerequisitesViewModel prerequisiteModel = new CheckPrerequisitesViewModel();
+        CheckPrerequisitesPresenter prerequisitePresenter =
+            new CheckPrerequisitesPresenter(prerequisiteModel);
+        CheckPrerequisitesInteractor prerequisiteInteractor =
+            new CheckPrerequisitesInteractor(
+                ArchivedPrerequisiteEvaluator.loadBundled(), prerequisitePresenter);
+
+        desktopView.setPrerequisiteChecker(
+            new CheckPrerequisitesController(prerequisiteInteractor), prerequisiteModel);
+      } catch (IOException exception) {
+        output.println("Could not load prerequisite rules: " + exception.getMessage());
+      }
+
       desktopView.show();
       output.println("Desktop search window opened.");
       output.flush();
