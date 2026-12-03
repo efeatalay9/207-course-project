@@ -7,6 +7,8 @@ import interfaceadapter.searchcourses.SearchCoursesViewModel;
 import interfaceadapter.searchcourses.SearchCoursesViewModel.SectionChoice;
 import interfaceadapter.suggestcoursecodes.SuggestCourseCodesController;
 import interfaceadapter.suggestcoursecodes.SuggestCourseCodesViewModel;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -30,6 +32,13 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import java.awt.GridLayout;
+import java.util.Map;
+import java.util.Set;
+import java.util.HashMap;
+import java.util.HashSet;
+import javax.swing.JCheckBox;
+import javax.swing.JOptionPane;
 
 /** Displays course search results and lets students add sections to the weekly timetable. */
 public final class SearchView {
@@ -50,6 +59,11 @@ public final class SearchView {
   private final JList<SectionChoice> sectionList = new SectionChoiceList(sectionChoices);
   private boolean searching;
   private CheckSectionOverlapsController overlaps;
+  private CheckPrerequisitesController prerequisiteController;
+  private boolean bundledSnapshot;
+  private CheckPrerequisitesViewModel prerequisiteModel;
+  private String prerequisiteHistory = "";
+  private boolean prerequisiteHistoryComplete;
 
   /**
    * Creates an offline search window on Swing's event dispatch thread.
@@ -134,6 +148,16 @@ public final class SearchView {
     this.overlaps = overlaps;
     timetablePanel.setOnSelectionsChanged(this::refreshOverlapWarnings);
     refreshOverlapWarnings();
+  }
+
+  /** Connects the prerequisite checker and its display model to this view. */
+  public void setPrerequisiteChecker(
+      CheckPrerequisitesController controller,
+      CheckPrerequisitesViewModel model,
+      boolean bundledSnapshot) {
+    this.prerequisiteController = controller;
+    this.prerequisiteModel = model;
+    this.bundledSnapshot = bundledSnapshot;
   }
 
   /** Opens the window and focuses the first control needed for a search. */
@@ -257,7 +281,18 @@ public final class SearchView {
     JPanel sectionsPanel = new JPanel(new BorderLayout(8, 8));
     sectionsPanel.setBorder(BorderFactory.createTitledBorder("Available sections"));
     sectionsPanel.add(sectionScroll, BorderLayout.CENTER);
-    sectionsPanel.add(addButton, BorderLayout.SOUTH);
+    JButton prerequisiteButton = new JButton("Check Prerequisites");
+    prerequisiteButton.addActionListener(new ActionListener() {
+      @Override
+      public void actionPerformed(ActionEvent event) {
+        checkSelectedOfferingPrerequisites();
+      }
+    });
+
+    JPanel sectionActions = new JPanel(new GridLayout(1, 2, 8, 0));
+    sectionActions.add(addButton);
+    sectionActions.add(prerequisiteButton);
+    sectionsPanel.add(sectionActions, BorderLayout.SOUTH);
 
     JSplitPane split =
         new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(results), sectionsPanel);
@@ -279,6 +314,104 @@ public final class SearchView {
     }
     timetablePanel.refresh();
     refreshOverlapWarnings();
+  }
+
+  private void checkSelectedOfferingPrerequisites() {
+    SectionChoice selected = sectionList.getSelectedValue();
+    if (selected == null) {
+      JOptionPane.showMessageDialog(frame, "Select a section for the offering you want to check.");
+      return;
+    }
+
+    if (prerequisiteController == null) {
+      JOptionPane.showMessageDialog(frame, "Prerequisite rules are unavailable.");
+      return;
+    }
+
+    JTextArea historyField = new JTextArea(5, 24);
+    historyField.setText(prerequisiteHistory);
+    JCheckBox completeHistory = new JCheckBox("This is my complete course history");
+    completeHistory.setSelected(prerequisiteHistoryComplete);
+
+    JPanel form = new JPanel(new BorderLayout(0, 8));
+    form.add(new JLabel("One course per line, e.g. CSC148H1, 60"), BorderLayout.NORTH);
+    form.add(new JScrollPane(historyField), BorderLayout.CENTER);
+    form.add(completeHistory, BorderLayout.SOUTH);
+
+    Set<String> completedCourses = new HashSet<>();
+    Map<String, Double> grades = new HashMap<>();
+
+    while (true) {
+      int choice = JOptionPane.showConfirmDialog(
+          frame, form, "Check prerequisites for " + selected.courseCode(),
+          JOptionPane.OK_CANCEL_OPTION);
+      if (choice != JOptionPane.OK_OPTION) {
+        return;
+      }
+
+      completedCourses.clear();
+      grades.clear();
+      String error = "";
+
+      for (String line : historyField.getText().split("\\R")) {
+        if (line.isBlank()) {
+          continue;
+        }
+
+        String[] parts = line.split(",", -1);
+        String courseCode = parts[0].trim().toUpperCase(java.util.Locale.ROOT);
+
+        if (parts.length > 2 || courseCode.isEmpty()) {
+          error = "Enter one course and grade per line, e.g. CSC148H1, 60.";
+          break;
+        }
+        if (parts.length == 1 || parts[1].isBlank()) {
+          error = "Enter a grade for " + courseCode + ".";
+          break;
+        }
+        if (!completedCourses.add(courseCode)) {
+          error = "Enter each course once. Duplicate: " + courseCode;
+          break;
+        }
+
+        try {
+          double grade = Double.parseDouble(parts[1].trim());
+          if (!Double.isFinite(grade) || grade < 0 || grade > 100) {
+            error = "Enter a grade between 0 and 100 for " + courseCode + ".";
+            break;
+          }
+          grades.put(courseCode, grade);
+        } catch (NumberFormatException exception) {
+          error = "Enter a numeric grade for " + courseCode + ".";
+          break;
+        }
+      }
+
+      if (error.isEmpty()) {
+        break;
+      }
+
+      JOptionPane.showMessageDialog(frame, error);
+    }
+
+    prerequisiteHistory = historyField.getText();
+    prerequisiteHistoryComplete = completeHistory.isSelected();
+
+    prerequisiteController.check(
+        selected.offeringId(), selected.courseCode(),
+        completedCourses, grades, completeHistory.isSelected(),
+        bundledSnapshot, selected.prerequisiteText(), selected.prerequisiteNotes());
+
+    JTextArea result = new JTextArea(
+        prerequisiteModel.statusText() + "\n\n"
+            + prerequisiteModel.publishedRequirement() + "\n\n"
+            + prerequisiteModel.explanation(),
+        8, 42);
+    result.setEditable(false);
+    result.setLineWrap(true);
+    result.setWrapStyleWord(true);
+    JOptionPane.showMessageDialog(
+        frame, new JScrollPane(result), "Prerequisite result", JOptionPane.INFORMATION_MESSAGE);
   }
 
   private void search() {

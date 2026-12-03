@@ -2,6 +2,7 @@ package interfaceadapter.searchcourses;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Display-only state shared by the presenter and view; it contains no domain objects. */
 public final class SearchCoursesViewModel {
@@ -63,31 +64,61 @@ public final class SearchCoursesViewModel {
     private final String meetingDetails;
     private final String warningLabel;
     private final String warning;
+    private final String courseCode;
+    private final Optional<String> prerequisiteText;
+    private final List<String> prerequisiteNotes;
 
     /** Creates an unflagged section choice; the warning presenter decorates it later. */
     public SectionChoice(
         String offeringId, String sectionName, String label, String meetingDetails) {
-      this(offeringId, sectionName, label, meetingDetails, "", "");
+      this(offeringId, sectionName, label, meetingDetails, "");
+    }
+
+    public SectionChoice(
+        String offeringId, String sectionName, String label, String meetingDetails,
+        String courseCode) {
+      this(offeringId, sectionName, label, meetingDetails, courseCode,
+          Optional.empty(), List.of());
+    }
+
+    public SectionChoice(
+        String offeringId, String sectionName, String label, String meetingDetails,
+        String courseCode, Optional<String> prerequisiteText, List<String> prerequisiteNotes) {
+      this(offeringId, sectionName, label, meetingDetails, courseCode,
+          prerequisiteText, prerequisiteNotes, "", "");
     }
 
     private SectionChoice(
-        String offeringId,
-        String sectionName,
-        String label,
-        String meetingDetails,
-        String warningLabel,
-        String warning) {
-      this.warningLabel = warningLabel;
-      this.warning = warning;
+        String offeringId, String sectionName, String label, String meetingDetails,
+        String courseCode,  Optional<String> prerequisiteText,
+        List<String> prerequisiteNotes, String warningLabel, String warning) {
       this.offeringId = offeringId;
       this.sectionName = sectionName;
       this.label = label;
       this.meetingDetails = meetingDetails;
+      this.courseCode = courseCode;
+      this.warningLabel = warningLabel;
+      this.warning = warning;
+      this.prerequisiteText = prerequisiteText;
+      this.prerequisiteNotes = List.copyOf(prerequisiteNotes);
     }
 
     /** Returns the source offering identity. */
     public String offeringId() {
       return offeringId;
+    }
+
+    /** Returns the catalogue course code for this section's offering. */
+    public String courseCode() {return courseCode;}
+
+    /** Returns the source prerequisite wording when available. */
+    public Optional<String> prerequisiteText() {
+      return prerequisiteText;
+    }
+
+    /** Returns the source notes collected for prerequisite checking. */
+    public List<String> prerequisiteNotes() {
+      return prerequisiteNotes;
     }
 
     /** Returns the exact section name within its offering. */
@@ -108,7 +139,8 @@ public final class SearchCoursesViewModel {
     /** Replaces warnings without accumulating prefixes after a timetable refresh. */
     public SectionChoice withWarning(String warningLabel, String warning) {
       return new SectionChoice(
-          offeringId, sectionName, label, meetingDetails, warningLabel, warning);
+          offeringId, sectionName, label, meetingDetails, courseCode, prerequisiteText,
+          prerequisiteNotes, warningLabel, warning);
     }
 
     /** Returns hover text explaining the overlap or uncertainty, or an empty string. */
