@@ -2,9 +2,9 @@ package usecase.checkprerequisites;
 
 /** Holds the result of checking an offering's prerequisites. */
 public final class PrerequisiteEvaluation {
-  public static final String MET = MinimumGradeRequirement.Result.MET;
-  public static final String NOT_MET = MinimumGradeRequirement.Result.NOT_MET;
-  public static final String NEEDS_REVIEW = MinimumGradeRequirement.Result.NEEDS_REVIEW;
+  public static final String MET = "MET";
+  public static final String NOT_MET = "NOT_MET";
+  public static final String NEEDS_REVIEW = "NEEDS_REVIEW";
   public static final String NO_PREREQUISITE_LISTED = "NO_PREREQUISITE_LISTED";
 
   private final String status;

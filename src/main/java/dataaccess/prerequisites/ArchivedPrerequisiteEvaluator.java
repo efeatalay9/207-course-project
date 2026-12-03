@@ -10,12 +10,15 @@ import java.util.ArrayList;
 import usecase.checkprerequisites.CheckPrerequisitesRequest;
 import usecase.checkprerequisites.PrerequisiteEvaluation;
 import usecase.checkprerequisites.PrerequisiteEvaluator;
+import usecase.checkprerequisites.PrerequisiteRuleLookup;
+import usecase.checkprerequisites.RuleEvaluator;
+import usecase.checkprerequisites.PrerequisiteRule;
 
 /** Checks a selected offering against the bundled prerequisite rules. */
 public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluator {
-  private final PrerequisiteCatalog catalog;
+  private final PrerequisiteRuleLookup catalog;
 
-  private ArchivedPrerequisiteEvaluator(PrerequisiteCatalog catalog) {
+  private ArchivedPrerequisiteEvaluator(PrerequisiteRuleLookup catalog) {
     this.catalog = catalog;
   }
 
@@ -39,37 +42,28 @@ public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluato
       grades.put(courseCode, BigDecimal.valueOf(request.grades.get(courseCode)));
     }
 
-    PrerequisiteCatalog.Profile profile = new PrerequisiteCatalog.Profile(
-        request.completedCourses, grades, request.completeHistory, null, Map.of());
+    RuleEvaluator.Profile profile = new RuleEvaluator.Profile(
+        request.completedCourses, grades, request.completeHistory,
+        null, Map.of(), Map.of(), null);
 
-    PrerequisiteCatalog.Result result;
+    PrerequisiteRuleLookup.Match match;
     if (request.bundledSnapshot) {
-      result = catalog.check(request.offeringId, request.courseCode, profile);
+      match = catalog.findBundled(request.offeringId, request.courseCode);
     } else if (request.prerequisiteText.isEmpty()) {
-      return new PrerequisiteEvaluation(
-          PrerequisiteEvaluation.NEEDS_REVIEW,
-          "",
-          "The selected catalogue did not provide prerequisite wording for this offering.");
+      String explanation =
+          "The selected catalogue did not provide prerequisite wording for this offering.";
+      match = new PrerequisiteRuleLookup.Match(
+          new PrerequisiteRule.NeedsReview(explanation), "",
+          removeTimetableInstructions(request.prerequisiteNotes));
     } else {
-      result = catalog.checkCurrent(
+      match = catalog.findCurrent(
           request.offeringId,
           request.courseCode,
           normalizePlainText(request.prerequisiteText.get()),
-          removeTimetableInstructions(request.prerequisiteNotes),
-          profile);
+          removeTimetableInstructions(request.prerequisiteNotes));
     }
 
-    String status = result.status().name();
-    if ("NONE_LISTED".equals(status)) {
-      status = PrerequisiteEvaluation.NO_PREREQUISITE_LISTED;
-    }
-
-    String publishedEvidence = result.publishedText();
-    if (!result.notes().isEmpty()) {
-      publishedEvidence += "\n\nCatalogue notes:\n" + String.join("\n", result.notes());
-    }
-
-    return new PrerequisiteEvaluation(status, publishedEvidence, result.message());
+    return RuleEvaluator.evaluateMatch(match, profile);
   }
 
   private static String normalizePlainText(String text) {
