@@ -1,5 +1,7 @@
 package app;
 
+import dataaccess.calendar.IcsCalendarWriter;
+import dataaccess.calendar.TorontoTermDates;
 import dataaccess.catalog.CatalogLoadException;
 import dataaccess.catalog.InMemoryCourseCatalog;
 import dataaccess.catalog.InMemoryOfferingLookup;
@@ -18,6 +20,8 @@ import interfaceadapter.addsection.AddSectionPresenter;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesPresenter;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
+import interfaceadapter.exportplan.ExportPlanController;
+import interfaceadapter.exportplan.ExportPlanPresenter;
 import interfaceadapter.findfit.FindFittingCoursesController;
 import interfaceadapter.findfit.FindFittingCoursesPresenter;
 import interfaceadapter.findfit.FindFittingCoursesViewModel;
@@ -58,6 +62,7 @@ import usecase.addcombination.AddCombinationInteractor;
 import usecase.addsection.AddSectionInteractor;
 import usecase.checkprerequisites.CheckPrerequisitesInteractor;
 import usecase.common.CatalogAccessException;
+import usecase.exportplan.ExportPlanInteractor;
 import usecase.findfit.FindFittingCoursesInteractor;
 import usecase.findfit.LinkedCourseFitChecker;
 import usecase.openplan.OpenPlanInteractor;
@@ -257,6 +262,14 @@ public final class Main {
                 planFiles,
                 new CatalogueOfferingSource(offeringLookup, recordingCatalog),
                 new OpenPlanPresenter(timetableModel, ZoneId.systemDefault())));
+      ExportPlanController exportPlan =
+        new ExportPlanController(
+            new ExportPlanInteractor(
+                timetable,
+                offeringLookup,
+                new TorontoTermDates(),
+                new IcsCalendarWriter(Clock.systemUTC()),
+                new ExportPlanPresenter(timetableModel)));
     ReplaceSectionViewModel replaceModel = new ReplaceSectionViewModel();
     ReplaceSectionController replaceSection =
         new ReplaceSectionController(
@@ -318,6 +331,7 @@ public final class Main {
       desktopView.show();
       PlanMenuBar planMenu = new PlanMenuBar(savePlan, openPlan, timetablePanel::selectionsReplaced);
       planMenu.addReplaceSection(replaceSection, replaceModel, timetableModel);
+      planMenu.addExport(exportPlan);
       planMenu.attachTo(timetablePanel);
       output.println("Desktop search window opened.");
       output.flush();
