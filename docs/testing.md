@@ -202,10 +202,19 @@ Add Section code and tests and fails on any finding:
 ./mvnw checkstyle:check -Dcheckstyle.failOnViolation=true '-Dcheckstyle.includes=**/addsection/*.java'
 ```
 
-Spotless with google-java-format **1.22.0** is available on demand and never
-runs on its own. `./mvnw spotless:check` lists files that are not formatted, and
-`./mvnw spotless:apply` reformats them. Run `spotless:apply` in its own commit so
-feature diffs stay easy to review. Add a `<suppress>` entry to
+Spotless **2.46.1** with google-java-format **1.28.0** is available on demand and
+never runs on its own. `./mvnw spotless:check` lists files that are not
+formatted and ends with `BUILD FAILURE` while any remain; that is the expected
+report, not a crash. `./mvnw spotless:apply` reformats them. Run
+`spotless:apply` in its own commit so feature diffs stay easy to review.
+
+google-java-format uses the JDK's internal compiler classes, so each release only
+runs on the JDKs it was built for. Version 1.22.0 crashes on JDK 25 with
+`NoSuchMethodError ... Log$DeferredDiagnosticHandler.getDiagnostics()`. Version
+1.28.0 is the release other projects moved to for JDK 25. It was checked here on
+JDK 21; please confirm `./mvnw spotless:check` on JDK 25 when reviewing. If a JDK
+shows a similar `NoSuchMethodError`, raise the `googleJavaFormat` version in
+`pom.xml` rather than changing the code. Add a `<suppress>` entry to
 [`checkstyle/checkstyle-suppressions.xml`](../checkstyle/checkstyle-suppressions.xml)
 only when a specific file must be exempted.
 
