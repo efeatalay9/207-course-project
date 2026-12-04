@@ -5,14 +5,21 @@ import dataaccess.catalog.InMemoryCourseCatalog;
 import dataaccess.catalog.InMemoryOfferingLookup;
 import dataaccess.catalog.JsonCatalogLoader;
 import dataaccess.catalog.TtbCourseCatalog;
+import dataaccess.plan.CatalogueOfferingSource;
+import dataaccess.plan.JsonPlanFileDataAccess;
+import dataaccess.plan.ScopeRecordingCourseCatalog;
 import domain.CourseOffering;
 import domain.Timetable;
 import interfaceadapter.addsection.AddSectionController;
 import interfaceadapter.addsection.AddSectionPresenter;
+import interfaceadapter.openplan.OpenPlanController;
+import interfaceadapter.openplan.OpenPlanPresenter;
 import interfaceadapter.overlaps.CheckSectionOverlapsController;
 import interfaceadapter.overlaps.CheckSectionOverlapsPresenter;
 import interfaceadapter.removesection.RemoveSectionController;
 import interfaceadapter.removesection.RemoveSectionPresenter;
+import interfaceadapter.saveplan.SavePlanController;
+import interfaceadapter.saveplan.SavePlanPresenter;
 import interfaceadapter.searchcourses.SearchCoursesController;
 import interfaceadapter.searchcourses.SearchCoursesPresenter;
 import interfaceadapter.searchcourses.SearchCoursesViewModel;
@@ -30,18 +37,24 @@ import java.io.PrintWriter;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.List;
 import javax.swing.SwingUtilities;
 import usecase.addsection.AddSectionInteractor;
 import usecase.common.CatalogAccessException;
+import usecase.openplan.OpenPlanInteractor;
 import usecase.overlaps.CheckSectionOverlapsInteractor;
 import usecase.overlaps.SectionOverlapChecker;
+import usecase.plan.PlanDataAccess;
 import usecase.removesection.RemoveSectionInteractor;
+import usecase.saveplan.SavePlanInteractor;
 import usecase.searchcourses.CourseCatalog;
 import usecase.suggestcoursecodes.CourseCodeIndex;
 import usecase.viewtimetable.OfferingLookup;
 import usecase.viewtimetable.ViewTimetableInteractor;
 import view.ConsoleSearchView;
+import view.PlanMenuBar;
 import view.SearchView;
 import view.WeeklyTimetablePanel;
 import dataaccess.prerequisites.ArchivedPrerequisiteEvaluator;
@@ -190,8 +203,10 @@ public final class Main {
     SuggestCourseCodesViewModel suggestionsModel = new SuggestCourseCodesViewModel();
     SuggestCourseCodesPresenter suggestionsPresenter =
         new SuggestCourseCodesPresenter(suggestionsModel);
+    // Remembers which term and division found each offering, so saved plans can reload them.
+    ScopeRecordingCourseCatalog recordingCatalog = new ScopeRecordingCourseCatalog(catalog);
     SearchApplication application =
-        SearchApplication.connect(catalog, index, presenter, suggestionsPresenter);
+        SearchApplication.connect(recordingCatalog, index, presenter, suggestionsPresenter);
     SearchCoursesController controller = new SearchCoursesController(application.search());
     if (console) {
       new ConsoleSearchView(controller, viewModel, input, output).run();
@@ -216,6 +231,18 @@ public final class Main {
     RemoveSectionController remove =
         new RemoveSectionController(
             new RemoveSectionInteractor(timetable, new RemoveSectionPresenter(timetableModel)));
+    PlanDataAccess planFiles = new JsonPlanFileDataAccess();
+    SavePlanController savePlan =
+        new SavePlanController(
+            new SavePlanInteractor(timetable, planFiles, offeringLookup, recordingCatalog,
+                new SavePlanPresenter(timetableModel), Clock.systemUTC()));
+    OpenPlanController openPlan =
+        new OpenPlanController(
+            new OpenPlanInteractor(
+                timetable,
+                planFiles,
+                new CatalogueOfferingSource(offeringLookup, recordingCatalog),
+                new OpenPlanPresenter(timetableModel, ZoneId.systemDefault())));
     SwingUtilities.invokeLater(() -> {
       WeeklyTimetablePanel timetablePanel =
           new WeeklyTimetablePanel(viewTimetable, remove, timetableModel);
@@ -249,6 +276,7 @@ public final class Main {
       }
 
       desktopView.show();
+      new PlanMenuBar(savePlan, openPlan, timetablePanel::selectionsReplaced).attachTo(timetablePanel);
       output.println("Desktop search window opened.");
       output.flush();
     });
