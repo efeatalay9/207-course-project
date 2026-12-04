@@ -81,6 +81,15 @@ public final class WeeklyTimetablePanel extends JPanel {
     onSelectionsChanged = java.util.Objects.requireNonNull(listener);
   }
 
+  /**
+   * Redraws the timetable after another feature, such as Open Plan, replaced the selections, and
+   * tells listeners such as the candidate overlap warnings to recompute.
+   */
+  public void selectionsReplaced() {
+    refresh();
+    onSelectionsChanged.run();
+  }
+
   /** Redraws the timetable and the status set by the latest section action. */
   public void refresh() {
     viewController.view(currentSession());
@@ -197,6 +206,8 @@ public final class WeeklyTimetablePanel extends JPanel {
       }
       highlightSelection();
       status.setText(viewModel.status().isEmpty() ? " " : viewModel.status());
+      // Long messages, such as a plan's missing sections, stay readable on hover.
+      status.setToolTipText(viewModel.status().isEmpty() ? null : viewModel.status());
     } finally {
       rendering = false;
     }
