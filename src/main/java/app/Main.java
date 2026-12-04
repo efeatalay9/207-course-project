@@ -5,13 +5,22 @@ import dataaccess.catalog.InMemoryCourseCatalog;
 import dataaccess.catalog.InMemoryOfferingLookup;
 import dataaccess.catalog.JsonCatalogLoader;
 import dataaccess.catalog.TtbCourseCatalog;
+import dataaccess.prerequisites.ArchivedPrerequisiteEvaluator;
 import dataaccess.plan.CatalogueOfferingSource;
 import dataaccess.plan.JsonPlanFileDataAccess;
 import dataaccess.plan.ScopeRecordingCourseCatalog;
 import domain.CourseOffering;
 import domain.Timetable;
+import interfaceadapter.addcombination.AddCombinationController;
+import interfaceadapter.addcombination.AddCombinationPresenter;
 import interfaceadapter.addsection.AddSectionController;
 import interfaceadapter.addsection.AddSectionPresenter;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesPresenter;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
+import interfaceadapter.findfit.FindFittingCoursesController;
+import interfaceadapter.findfit.FindFittingCoursesPresenter;
+import interfaceadapter.findfit.FindFittingCoursesViewModel;
 import interfaceadapter.openplan.OpenPlanController;
 import interfaceadapter.openplan.OpenPlanPresenter;
 import interfaceadapter.overlaps.CheckSectionOverlapsController;
@@ -45,8 +54,12 @@ import java.time.Clock;
 import java.time.ZoneId;
 import java.util.List;
 import javax.swing.SwingUtilities;
+import usecase.addcombination.AddCombinationInteractor;
 import usecase.addsection.AddSectionInteractor;
+import usecase.checkprerequisites.CheckPrerequisitesInteractor;
 import usecase.common.CatalogAccessException;
+import usecase.findfit.FindFittingCoursesInteractor;
+import usecase.findfit.LinkedCourseFitChecker;
 import usecase.openplan.OpenPlanInteractor;
 import usecase.overlaps.CheckSectionOverlapsInteractor;
 import usecase.overlaps.SectionOverlapChecker;
@@ -63,11 +76,6 @@ import view.ConsoleSearchView;
 import view.PlanMenuBar;
 import view.SearchView;
 import view.WeeklyTimetablePanel;
-import dataaccess.prerequisites.ArchivedPrerequisiteEvaluator;
-import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
-import interfaceadapter.checkprerequisites.CheckPrerequisitesPresenter;
-import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
-import usecase.checkprerequisites.CheckPrerequisitesInteractor;
 
 /** Chooses the catalogue source and wires the desktop or console application. */
 public final class Main {
@@ -276,6 +284,20 @@ public final class Main {
           new CheckSectionOverlapsController(
               new CheckSectionOverlapsInteractor(
                   timetable, overlapCheck, new CheckSectionOverlapsPresenter(viewModel))));
+      FindFittingCoursesViewModel fitModel = new FindFittingCoursesViewModel();
+      desktopView.setFitController(
+          new FindFittingCoursesController(
+              timetable,
+              new FindFittingCoursesInteractor(
+                  offeringLookup, new LinkedCourseFitChecker(overlapCheck)),
+              new FindFittingCoursesPresenter(fitModel)),
+          fitModel,
+          new AddCombinationController(
+              new AddCombinationInteractor(
+                  timetable,
+                  offeringLookup,
+                  new LinkedCourseFitChecker(overlapCheck),
+                  new AddCombinationPresenter(fitModel, timetableModel))));
 
       try {
         CheckPrerequisitesViewModel prerequisiteModel = new CheckPrerequisitesViewModel();
@@ -285,8 +307,10 @@ public final class Main {
             new CheckPrerequisitesInteractor(
                 ArchivedPrerequisiteEvaluator.loadBundled(), prerequisitePresenter);
 
-        desktopView.setPrerequisiteChecker(new CheckPrerequisitesController(prerequisiteInteractor),
-            prerequisiteModel, bundledSnapshot);
+        desktopView.setPrerequisiteChecker(
+            new CheckPrerequisitesController(prerequisiteInteractor),
+            prerequisiteModel,
+            bundledSnapshot);
       } catch (IOException exception) {
         output.println("Could not load prerequisite rules: " + exception.getMessage());
       }
@@ -318,7 +342,11 @@ public final class Main {
 
   // Startup options are separate from search requests and do not enter the use case.
   private record LaunchOptions(
-      boolean console, boolean sample, boolean help, boolean live, boolean bundledSnapshot,
+      boolean console,
+      boolean sample,
+      boolean help,
+      boolean live,
+      boolean bundledSnapshot,
       Path catalogue) {
     // Reject conflicting data sources and unknown arguments instead of silently ignoring them.
     static LaunchOptions parse(String[] args) {

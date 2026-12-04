@@ -1,29 +1,39 @@
 package view;
 
+import interfaceadapter.addcombination.AddCombinationController;
 import interfaceadapter.addsection.AddSectionController;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
+import interfaceadapter.findfit.FindFittingCoursesController;
+import interfaceadapter.findfit.FindFittingCoursesViewModel;
 import interfaceadapter.overlaps.CheckSectionOverlapsController;
 import interfaceadapter.searchcourses.SearchCoursesController;
 import interfaceadapter.searchcourses.SearchCoursesViewModel;
 import interfaceadapter.searchcourses.SearchCoursesViewModel.SectionChoice;
 import interfaceadapter.suggestcoursecodes.SuggestCourseCodesController;
 import interfaceadapter.suggestcoursecodes.SuggestCourseCodesViewModel;
-import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
-import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -32,13 +42,6 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import java.awt.GridLayout;
-import java.util.Map;
-import java.util.Set;
-import java.util.HashMap;
-import java.util.HashSet;
-import javax.swing.JCheckBox;
-import javax.swing.JOptionPane;
 
 /** Displays course search results and lets students add sections to the weekly timetable. */
 public final class SearchView {
@@ -60,6 +63,9 @@ public final class SearchView {
   private final DefaultListModel<SectionChoice> sectionChoices = new DefaultListModel<>();
   private final JList<SectionChoice> sectionList = new SectionChoiceList(sectionChoices);
   private boolean searching;
+  private final JPanel fitContainer = new JPanel(new BorderLayout());
+  private CourseFitPanel fitPanel;
+  private List<String> currentOfferingIds = List.of();
   private CheckSectionOverlapsController overlaps;
   private CheckPrerequisitesController prerequisiteController;
   private boolean bundledSnapshot;
@@ -148,8 +154,58 @@ public final class SearchView {
   /** Connects optional overlap warnings after the composition root creates the search window. */
   public void setOverlapController(CheckSectionOverlapsController overlaps) {
     this.overlaps = overlaps;
-    timetablePanel.setOnSelectionsChanged(this::refreshOverlapWarnings);
+    timetablePanel.setOnSelectionsChanged(this::refreshSelectionFeedback);
     refreshOverlapWarnings();
+  }
+
+  /** Adds the independent fit display without replacing existing per-section warnings. */
+  public void setFitController(
+      FindFittingCoursesController fit,
+      FindFittingCoursesViewModel fitModel,
+      AddCombinationController addCombination) {
+    fitPanel =
+        new CourseFitPanel(
+            fit,
+            fitModel,
+            this::showSection,
+            addCombination,
+            () -> {
+              timetablePanel.refresh();
+              refreshSelectionFeedback();
+            });
+    fitContainer.add(fitPanel, BorderLayout.CENTER);
+    frame.addWindowListener(
+        new java.awt.event.WindowAdapter() {
+          @Override
+          public void windowClosed(java.awt.event.WindowEvent event) {
+            fitPanel.refresh(List.of());
+          }
+        });
+    refreshSelectionFeedback();
+    fitContainer.revalidate();
+  }
+
+  // Showing a recommendation only selects its row; the separate Add action changes the timetable.
+  private void showSection(String offeringId, String sectionName) {
+    for (int index = 0; index < sectionChoices.size(); index++) {
+      SectionChoice choice = sectionChoices.get(index);
+      if (choice.offeringId().equals(offeringId) && choice.sectionName().equals(sectionName)) {
+        sectionList.setSelectedIndex(index);
+        sectionList.ensureIndexIsVisible(index);
+        sectionList.requestFocusInWindow();
+        return;
+      }
+    }
+  }
+
+  /**
+   * Refreshes both independent checks after selections change, including future Open Plan wiring.
+   */
+  public void refreshSelectionFeedback() {
+    refreshOverlapWarnings();
+    if (fitPanel != null) {
+      fitPanel.refresh(currentOfferingIds);
+    }
   }
 
   /** Connects the prerequisite checker and its display model to this view. */
@@ -284,12 +340,13 @@ public final class SearchView {
     sectionsPanel.setBorder(BorderFactory.createTitledBorder("Available sections"));
     sectionsPanel.add(sectionScroll, BorderLayout.CENTER);
     JButton prerequisiteButton = new JButton("Check Prerequisites");
-    prerequisiteButton.addActionListener(new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent event) {
-        checkSelectedOfferingPrerequisites();
-      }
-    });
+    prerequisiteButton.addActionListener(
+        new ActionListener() {
+          @Override
+          public void actionPerformed(ActionEvent event) {
+            checkSelectedOfferingPrerequisites();
+          }
+        });
 
     JPanel sectionActions = new JPanel(new GridLayout(1, 2, 8, 0));
     sectionActions.add(addButton);
@@ -300,8 +357,11 @@ public final class SearchView {
         new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(results), sectionsPanel);
     split.setResizeWeight(0.65);
     // Search results on top, the weekly timetable below; the divider can be dragged.
-    JSplitPane vertical = new JSplitPane(JSplitPane.VERTICAL_SPLIT, split, timetablePanel);
-    vertical.setResizeWeight(0.4);
+    JPanel searchArea = new JPanel(new BorderLayout(8, 8));
+    searchArea.add(fitContainer, BorderLayout.NORTH);
+    searchArea.add(split, BorderLayout.CENTER);
+    JSplitPane vertical = new JSplitPane(JSplitPane.VERTICAL_SPLIT, searchArea, timetablePanel);
+    vertical.setResizeWeight(0.6);
     panel.add(vertical, BorderLayout.CENTER);
 
     return panel;
@@ -315,7 +375,7 @@ public final class SearchView {
       addSectionController.addSection(selected.offeringId(), selected.sectionName());
     }
     timetablePanel.refresh();
-    refreshOverlapWarnings();
+    refreshSelectionFeedback();
   }
 
   private void checkSelectedOfferingPrerequisites() {
@@ -344,9 +404,12 @@ public final class SearchView {
     Map<String, Double> grades = new HashMap<>();
 
     while (true) {
-      int choice = JOptionPane.showConfirmDialog(
-          frame, form, "Check prerequisites for " + selected.courseCode(),
-          JOptionPane.OK_CANCEL_OPTION);
+      int choice =
+          JOptionPane.showConfirmDialog(
+              frame,
+              form,
+              "Check prerequisites for " + selected.courseCode(),
+              JOptionPane.OK_CANCEL_OPTION);
       if (choice != JOptionPane.OK_OPTION) {
         return;
       }
@@ -400,15 +463,24 @@ public final class SearchView {
     prerequisiteHistoryComplete = completeHistory.isSelected();
 
     prerequisiteController.check(
-        selected.offeringId(), selected.courseCode(),
-        completedCourses, grades, completeHistory.isSelected(),
-        bundledSnapshot, selected.prerequisiteText(), selected.prerequisiteNotes());
+        selected.offeringId(),
+        selected.courseCode(),
+        completedCourses,
+        grades,
+        completeHistory.isSelected(),
+        bundledSnapshot,
+        selected.prerequisiteText(),
+        selected.prerequisiteNotes());
 
-    JTextArea result = new JTextArea(
-        prerequisiteModel.statusText() + "\n\n"
-            + prerequisiteModel.publishedRequirement() + "\n\n"
-            + prerequisiteModel.explanation(),
-        8, 42);
+    JTextArea result =
+        new JTextArea(
+            prerequisiteModel.statusText()
+                + "\n\n"
+                + prerequisiteModel.publishedRequirement()
+                + "\n\n"
+                + prerequisiteModel.explanation(),
+            8,
+            42);
     result.setEditable(false);
     result.setLineWrap(true);
     result.setWrapStyleWord(true);
@@ -468,14 +540,19 @@ public final class SearchView {
   }
 
   private void showStatus(String title, String detail) {
+    currentOfferingIds = List.of();
     heading.setText(title);
     results.setText(detail);
     results.setCaretPosition(0);
     sectionChoices.clear();
+    if (fitPanel != null) {
+      fitPanel.refresh(List.of());
+    }
   }
 
   // Replace old results completely so errors and empty searches never show stale courses.
   private void render() {
+    currentOfferingIds = viewModel.state().offeringIds();
     // Disable HTML parsing of user-supplied query text in the heading.
     heading.putClientProperty("html.disable", Boolean.TRUE);
     heading.setText(viewModel.state().heading());
@@ -486,7 +563,7 @@ public final class SearchView {
     for (SectionChoice choice : viewModel.state().sectionChoices()) {
       sectionChoices.addElement(choice);
     }
-    refreshOverlapWarnings();
+    refreshSelectionFeedback();
   }
 
   // Current adapters resolve offering IDs from local memory. No HTTP request is made here.

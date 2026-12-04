@@ -93,9 +93,10 @@ final class CatOverlay {
           if (Files.size(file) > 10_000_000) {
             continue;
           }
-          ImageIcon image = new ImageIcon(Files.readAllBytes(file));
+          byte[] bytes = Files.readAllBytes(file);
+          ImageIcon image = new ImageIcon(bytes);
           if (image.getIconWidth() > 0 && image.getIconHeight() > 0) {
-            return image;
+            return ImageOrientation.upright(image, ImageOrientation.read(bytes));
           }
         } catch (IOException exception) {
           // A removed or unreadable file should not stop us trying the remaining images.

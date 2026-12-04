@@ -27,12 +27,27 @@ public final class SearchCoursesViewModel {
     private final String heading;
     private final String details;
     private final List<SectionChoice> sectionChoices;
+    private final List<String> offeringIds;
 
     /** Creates display text and a read-only list of selectable sections. */
     public State(String heading, String details, List<SectionChoice> sectionChoices) {
+      this(
+          heading,
+          details,
+          sectionChoices,
+          sectionChoices.stream().map(SectionChoice::offeringId).distinct().toList());
+    }
+
+    /** Retains offerings without sections so fit checks can explain missing component data. */
+    public State(
+        String heading,
+        String details,
+        List<SectionChoice> sectionChoices,
+        List<String> offeringIds) {
       this.heading = heading;
       this.details = details;
       this.sectionChoices = List.copyOf(sectionChoices);
+      this.offeringIds = List.copyOf(offeringIds);
     }
 
     /** Creates a message with no selectable results. */
@@ -48,6 +63,13 @@ public final class SearchCoursesViewModel {
     /** Returns the formatted offering details. */
     public String details() {
       return details;
+    }
+
+    /**
+     * Returns exact identities from the successful search, including offerings without sections.
+     */
+    public List<String> offeringIds() {
+      return offeringIds;
     }
 
     /** Returns the selectable sections, including their independent warning decorations. */
@@ -74,24 +96,47 @@ public final class SearchCoursesViewModel {
       this(offeringId, sectionName, label, meetingDetails, "");
     }
 
+    /** Creates a section choice with its offering code but no prerequisite evidence. */
     public SectionChoice(
-        String offeringId, String sectionName, String label, String meetingDetails,
+        String offeringId,
+        String sectionName,
+        String label,
+        String meetingDetails,
         String courseCode) {
-      this(offeringId, sectionName, label, meetingDetails, courseCode,
-          Optional.empty(), List.of());
+      this(offeringId, sectionName, label, meetingDetails, courseCode, Optional.empty(), List.of());
     }
 
+    /** Keeps prerequisite evidence available alongside the independently decorated warnings. */
     public SectionChoice(
-        String offeringId, String sectionName, String label, String meetingDetails,
-        String courseCode, Optional<String> prerequisiteText, List<String> prerequisiteNotes) {
-      this(offeringId, sectionName, label, meetingDetails, courseCode,
-          prerequisiteText, prerequisiteNotes, "", "");
+        String offeringId,
+        String sectionName,
+        String label,
+        String meetingDetails,
+        String courseCode,
+        Optional<String> prerequisiteText,
+        List<String> prerequisiteNotes) {
+      this(
+          offeringId,
+          sectionName,
+          label,
+          meetingDetails,
+          courseCode,
+          prerequisiteText,
+          prerequisiteNotes,
+          "",
+          "");
     }
 
     private SectionChoice(
-        String offeringId, String sectionName, String label, String meetingDetails,
-        String courseCode,  Optional<String> prerequisiteText,
-        List<String> prerequisiteNotes, String warningLabel, String warning) {
+        String offeringId,
+        String sectionName,
+        String label,
+        String meetingDetails,
+        String courseCode,
+        Optional<String> prerequisiteText,
+        List<String> prerequisiteNotes,
+        String warningLabel,
+        String warning) {
       this.offeringId = offeringId;
       this.sectionName = sectionName;
       this.label = label;
@@ -109,7 +154,9 @@ public final class SearchCoursesViewModel {
     }
 
     /** Returns the catalogue course code for this section's offering. */
-    public String courseCode() {return courseCode;}
+    public String courseCode() {
+      return courseCode;
+    }
 
     /** Returns the source prerequisite wording when available. */
     public Optional<String> prerequisiteText() {
@@ -139,8 +186,15 @@ public final class SearchCoursesViewModel {
     /** Replaces warnings without accumulating prefixes after a timetable refresh. */
     public SectionChoice withWarning(String warningLabel, String warning) {
       return new SectionChoice(
-          offeringId, sectionName, label, meetingDetails, courseCode, prerequisiteText,
-          prerequisiteNotes, warningLabel, warning);
+          offeringId,
+          sectionName,
+          label,
+          meetingDetails,
+          courseCode,
+          prerequisiteText,
+          prerequisiteNotes,
+          warningLabel,
+          warning);
     }
 
     /** Returns hover text explaining the overlap or uncertainty, or an empty string. */
