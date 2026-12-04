@@ -5,10 +5,12 @@ import dataaccess.catalog.InMemoryCourseCatalog;
 import dataaccess.catalog.InMemoryOfferingLookup;
 import dataaccess.catalog.JsonCatalogLoader;
 import dataaccess.catalog.TtbCourseCatalog;
-import dataaccess.prerequisites.ArchivedPrerequisiteEvaluator;
 import dataaccess.plan.CatalogueOfferingSource;
 import dataaccess.plan.JsonPlanFileDataAccess;
 import dataaccess.plan.ScopeRecordingCourseCatalog;
+import dataaccess.prerequisites.ArchivedPrerequisiteEvaluator;
+import dataaccess.walking.JsonWalkingRouteGateway;
+import dataaccess.walking.WalkingDataException;
 import domain.CourseOffering;
 import domain.Timetable;
 import interfaceadapter.addcombination.AddCombinationController;
@@ -42,6 +44,9 @@ import interfaceadapter.suggestcoursecodes.SuggestCourseCodesViewModel;
 import interfaceadapter.viewtimetable.TimetableViewModel;
 import interfaceadapter.viewtimetable.ViewTimetableController;
 import interfaceadapter.viewtimetable.ViewTimetablePresenter;
+import interfaceadapter.walkingtime.CheckWalkingTimeController;
+import interfaceadapter.walkingtime.CheckWalkingTimePresenter;
+import interfaceadapter.walkingtime.WalkingTimeViewModel;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,6 +58,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import javax.swing.SwingUtilities;
 import usecase.addcombination.AddCombinationInteractor;
 import usecase.addsection.AddSectionInteractor;
@@ -72,9 +78,13 @@ import usecase.searchcourses.CourseCatalog;
 import usecase.suggestcoursecodes.CourseCodeIndex;
 import usecase.viewtimetable.OfferingLookup;
 import usecase.viewtimetable.ViewTimetableInteractor;
+import usecase.walkingtime.CheckWalkingTimeInteractor;
+import usecase.walkingtime.TenMinuteStartAllowance;
+import usecase.walkingtime.WalkingRouteGateway;
 import view.ConsoleSearchView;
 import view.PlanMenuBar;
 import view.SearchView;
+import view.WalkingTimePanel;
 import view.WeeklyTimetablePanel;
 
 /** Chooses the catalogue source and wires the desktop or console application. */
@@ -270,6 +280,7 @@ public final class Main {
     SwingUtilities.invokeLater(() -> {
       WeeklyTimetablePanel timetablePanel =
           new WeeklyTimetablePanel(viewTimetable, remove, timetableModel);
+      timetablePanel.showWalkingTimes(walkingTimes(timetable, offeringLookup, output));
       SearchView desktopView =
           new SearchView(
               controller,
@@ -316,12 +327,35 @@ public final class Main {
       }
 
       desktopView.show();
-      PlanMenuBar planMenu = new PlanMenuBar(savePlan, openPlan, timetablePanel::selectionsReplaced);
+      PlanMenuBar planMenu =
+          new PlanMenuBar(savePlan, openPlan, timetablePanel::selectionsReplaced);
       planMenu.addReplaceSection(replaceSection, replaceModel, timetableModel);
       planMenu.attachTo(timetablePanel);
       output.println("Desktop search window opened.");
       output.flush();
     });
+  }
+
+  // Walking estimates are optional: without the reference file, every walk shows "no estimate".
+  private static WalkingTimePanel walkingTimes(
+      Timetable timetable, OfferingLookup offeringLookup, PrintWriter output) {
+    WalkingRouteGateway routes;
+    try {
+      routes = JsonWalkingRouteGateway.fromFile(JsonWalkingRouteGateway.DEFAULT_FILE);
+    } catch (WalkingDataException exception) {
+      output.println("Could not load walking times: " + exception.getMessage());
+      routes = (from, to) -> Optional.empty();
+    }
+    WalkingTimeViewModel walkingModel = new WalkingTimeViewModel();
+    return new WalkingTimePanel(
+        new CheckWalkingTimeController(
+            new CheckWalkingTimeInteractor(
+                timetable,
+                offeringLookup,
+                routes,
+                new TenMinuteStartAllowance(),
+                new CheckWalkingTimePresenter(walkingModel))),
+        walkingModel);
   }
 
   // Sample data is bundled in the JAR; real data is read directly from its existing ZIP.
