@@ -1,5 +1,6 @@
 package view;
 
+import interfaceadapter.exportplan.ExportPlanController;
 import interfaceadapter.openplan.OpenPlanController;
 import interfaceadapter.replacesection.ReplaceSectionController;
 import interfaceadapter.replacesection.ReplaceSectionViewModel;
@@ -25,7 +26,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * A "Plan" menu with Save Plan, Open Plan, and optionally Find Replacement and Undo Replace.
+ * A "Plan" menu with Save Plan, Open Plan, and optionally Find Replacement, Undo Replace, and
+ * Export to Calendar.
  *
  * <p>The menu only picks a file and calls a controller. Feedback is written by the presenters into
  * the timetable's status line, and {@code afterAction} redraws the timetable so an opened plan
@@ -34,6 +36,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 public final class PlanMenuBar extends JMenuBar {
   private static final long serialVersionUID = 1L;
   private static final String EXTENSION = "json";
+  private static final String ICS = "ics";
 
   private final transient SavePlanController saveController;
   private final transient OpenPlanController openController;
@@ -93,6 +96,45 @@ public final class PlanMenuBar extends JMenuBar {
     menu.addSeparator();
     menu.add(findItem);
     menu.add(undoItem);
+  }
+
+  /**
+   * Adds Export to Calendar to the Plan menu.
+   *
+   * @param controller triggers the export-plan use case
+   */
+  public void addExport(ExportPlanController controller) {
+    Objects.requireNonNull(controller, "controller");
+    JFileChooser icsChooser = new JFileChooser();
+    icsChooser.setFileFilter(new FileNameExtensionFilter("Calendar files (*.ics)", ICS));
+    JMenuItem exportItem = new JMenuItem("Export to Calendar...");
+    exportItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_E, shortcutKey()));
+    exportItem.setToolTipText("Save your classes as an .ics file for Google or Apple Calendar");
+    exportItem.addActionListener(event -> chooseAndExport(controller, icsChooser));
+    menu.addSeparator();
+    menu.add(exportItem);
+  }
+
+  /**
+   * Exports to a known file without a dialog. The dialog path also ends here.
+   *
+   * @param controller the export-plan controller
+   * @param file the calendar file to write
+   */
+  void export(ExportPlanController controller, File file) {
+    controller.export(file.getPath());
+    afterAction.run();
+  }
+
+  private void chooseAndExport(ExportPlanController controller, JFileChooser icsChooser) {
+    if (icsChooser.showSaveDialog(parent()) != JFileChooser.APPROVE_OPTION) {
+      return;
+    }
+    File file = withExtension(icsChooser.getSelectedFile(), ICS);
+    if (file.exists() && !confirmOverwrite(file, "Export to Calendar")) {
+      return;
+    }
+    export(controller, file);
   }
 
   /**
@@ -156,7 +198,7 @@ public final class PlanMenuBar extends JMenuBar {
       return;
     }
     File file = withExtension(chooser.getSelectedFile());
-    if (file.exists() && !confirmOverwrite(file)) {
+    if (file.exists() && !confirmOverwrite(file, "Save Plan")) {
       return;
     }
     save(file);
@@ -168,9 +210,9 @@ public final class PlanMenuBar extends JMenuBar {
     }
   }
 
-  private boolean confirmOverwrite(File file) {
+  private boolean confirmOverwrite(File file, String title) {
     int answer = JOptionPane.showConfirmDialog(parent(),
-        file.getName() + " already exists. Replace it?", "Save Plan",
+        file.getName() + " already exists. Replace it?", title,
         JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
     return answer == JOptionPane.YES_OPTION;
   }
@@ -190,7 +232,11 @@ public final class PlanMenuBar extends JMenuBar {
   }
 
   static File withExtension(File file) {
+    return withExtension(file, EXTENSION);
+  }
+
+  static File withExtension(File file, String extension) {
     String name = file.getName().toLowerCase(Locale.ROOT);
-    return name.endsWith("." + EXTENSION) ? file : new File(file.getPath() + "." + EXTENSION);
+    return name.endsWith("." + extension) ? file : new File(file.getPath() + "." + extension);
   }
 }
