@@ -13,6 +13,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 // Translates the external catalogue schema; JSON types never leave this package.
 final class JsonOfferingMapper {
@@ -30,6 +31,35 @@ final class JsonOfferingMapper {
     if (title.isBlank()) {
       title = text(source, "title");
     }
+
+    JsonElement courseInfo = source.get("cmCourseInfo");
+    Optional<String> prerequisiteText = Optional.empty();
+    List<String> prerequisiteNotes = new ArrayList<>();
+
+    if (courseInfo != null && courseInfo.isJsonObject()) {
+      JsonObject info = courseInfo.getAsJsonObject();
+      JsonElement requirement = info.get("prerequisitesText");
+
+      if (requirement != null && !requirement.isJsonNull()) {
+        prerequisiteText = Optional.of(stringValue(requirement, "prerequisitesText"));
+      }
+
+      String note = text(info, "note");
+      if (!note.isBlank()) {
+        prerequisiteNotes.add(note);
+      }
+    }
+
+    for (JsonElement value : array(source, "notes")) {
+      JsonObject note = value.getAsJsonObject();
+      if ("COURSE".equals(text(note, "type"))) {
+        String content = text(note, "content");
+        if (!content.isBlank()) {
+          prerequisiteNotes.add(content);
+        }
+      }
+    }
+
     return new CourseOffering(
         requiredText(source, "id"),
         requiredText(source, "code"),
@@ -39,6 +69,8 @@ final class JsonOfferingMapper {
         text(source, "sectionCode"),
         flag(source, "cancelInd"),
         sections,
+        prerequisiteText,
+        prerequisiteNotes,
         VerifiedComponentRules.resolve(source));
   }
 

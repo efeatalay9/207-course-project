@@ -89,7 +89,14 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
         }
 
         SectionChoice choice =
-            new SectionChoice(offering.id(), section.name(), label, meetingDetails.toString());
+            new SectionChoice(
+                offering.id(),
+                section.name(),
+                label,
+                meetingDetails.toString(),
+                offering.code(),
+                offering.prerequisiteText(),
+                offering.prerequisiteNotes());
         choices.add(choice);
       }
     }

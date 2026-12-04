@@ -23,7 +23,7 @@ All five codes in this fixture are fictional demonstrations, not authoritative s
 
 - **Fits:** at least one complete, verified linked combination has known compatible times. Show up to ten deterministic choices, ordered by component rules and section name. The selector and Show buttons follow the chosen option. If enumeration stops at the output/search limit, the heading says **first N combinations** and Details explains that more may exist. This does not guarantee seats, academic eligibility, or walking time.
 - **No fitting combination:** every allowed choice has been ruled out, or a known cancellation prevents the choice. The lecture cannot qualify alone when its required tutorial fails. Selections already made for this offering remain fixed; two selected sections of the same required type need manual resolution.
-- **Needs review:** unverified requirements, missing components or links, unknown cancellation, TBA/absent times, unknown sessions, unverified recurrence, or an interrupted/bounded search prevents confirmation. Unknown asynchronous delivery remains uncertain in the current model.
+- **Needs review:** unverified requirements, missing components or links, unknown cancellation, TBA/absent times, unknown sessions, a possible overlap with unverified recurrence, or an interrupted/bounded search prevents confirmation. Unknown asynchronous delivery remains uncertain in the current model.
 - **Could not check fit:** a missing offering or catalogue exception is a retrieval failure, not proof that a course cannot fit.
 
 Required tutorials/practicals are checked against the lecture, each other, and all existing selections. Links to the same teaching method are alternatives; constraints in both directions apply. A verified optional component is omitted unless already selected. Conditional/contradictory requirements are unsupported until reviewed rather than guessed. Every selection is retained and checking never calls add/remove. The separate Add Combination use case pins the exact requested sections during revalidation, verifies completeness, then adds the missing sections as one owning-thread action. It never substitutes a different option or replaces an existing lecture/tutorial.
@@ -79,8 +79,18 @@ The compact menu now lists each retained valid combination instead of only the f
 
 Regression coverage includes the second tutorial choice, exact selected-pair addition, preserving other courses, completing an already-selected lecture, rejecting stale/conflicting/partial/cross-offering/missing/unknown choices without partial changes, and a ten-option limit that does not claim the list is exhaustive.
 
-Latest validation after the alternative/add extension: **164 tests passed**, packaged build and architecture checks passed. JaCoCo reports **198/198 lines** for `usecase/findfit` and **54/54** for `usecase/addcombination`. The assembled desktop check selected the second pair, added exactly that pair, rejected duplicate additions, and restored both alternatives after removal. The fit panel remains compact.
+December 3 validation after the alternative/add extension: **164 tests passed**, packaged build and architecture checks passed. JaCoCo reports **198/198 lines** for `usecase/findfit` and **54/54** for `usecase/addcombination`. The assembled desktop check selected the second pair, added exactly that pair, rejected duplicate additions, and restored both alternatives after removal. The fit panel remains compact.
 
 Pre-PR verification on December 3 repeated Maven `verify`: **164 tests passed**, zero failures/errors/skips. Google Checkstyle reports **0 violations** across all **38 changed Java files** with a fresh cache.
 
 ![Compact fit menu showing the second lecture/tutorial combination and its direct-add button](images/uc05-combinations.png)
+
+### Review fixes and integration
+
+Non-weekly meetings with known intervals no longer make unrelated offerings uncertain. Different days, nonoverlapping times (including adjacent meetings), and different known sessions can fit. An intersecting bi-weekly interval still reports **Possible overlap** and the complete-choice checker returns **Needs review**. Missing/TBA meetings and unknown sessions remain uncertain.
+
+The main-branch integration retains prerequisite wording/notes alongside component requirements, both desktop actions, and the existing individual-add warnings.
+
+December 4 integration validation: **184 tests pass**, including recurrence regression cases and preservation of both component requirements and prerequisite evidence through mapping/presentation/warning refresh.
+
+The December 4 scoped Google Checkstyle run reports **0 violations across 43 changed Java files**. JaCoCo reports **198/198 lines** for find-fit, **54/54** for add-combination, and **57/57** for overlap use cases. The packaged desktop passed the alternative-selection/add/remove flow and the prerequisite dialog regression checks after integration.

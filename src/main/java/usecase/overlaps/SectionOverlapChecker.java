@@ -70,11 +70,7 @@ public final class SectionOverlapChecker implements SectionOverlapCheck {
     // The current domain cannot distinguish truly asynchronous sections from absent meeting data.
     return section.meetings().isEmpty()
         || section.timeToBeAnnounced() != StatusFlag.NO
-        || section.meetings().stream()
-            .anyMatch(meeting ->
-                meeting.session().isBlank()
-                    || !meeting.repetition().equals("WEEKLY")
-                    || !meeting.repetitionPattern().equals("ONCE_A_WEEK"));
+        || section.meetings().stream().anyMatch(meeting -> meeting.session().isBlank());
   }
 
   private void compare(
