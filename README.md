@@ -67,7 +67,10 @@ section that is no longer in the catalogue is still named clearly.
 
 If a section fills up, **Plan → Find Replacement...** lists the other sections of
 that course and type that are linked to the lecture you are keeping, with the ones
-that fit around the rest of the timetable first. **Replace** swaps one in.
+that fit around the rest of the timetable first. A row says **clashes with** for a
+confirmed overlap and **may overlap with** when the times are uncertain (for
+example, alternating weeks). Nothing is selected at first: **Replace** stays off
+until you click a row, so you can still choose a clashing section on purpose.
 **Plan → Undo Replace** swaps the original section back and keeps any other
 changes made after the swap. Undo is turned off if the swapped-in section was
 removed or replaced since then.

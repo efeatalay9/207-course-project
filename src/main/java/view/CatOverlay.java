@@ -65,7 +65,7 @@ final class CatOverlay {
           if (image == null) {
             JOptionPane.showMessageDialog(
                 layer,
-                "Add a PNG, JPG, or GIF image (up to 5 MB) to:\n" + directory.toAbsolutePath(),
+                "Add a PNG, JPG, or GIF image (up to 10 MB) to:\n" + directory.toAbsolutePath(),
                 "No cats found",
                 JOptionPane.INFORMATION_MESSAGE);
           } else {
@@ -90,7 +90,7 @@ final class CatOverlay {
           continue;
         }
         try {
-          if (Files.size(file) > 5_000_000) {
+          if (Files.size(file) > 10_000_000) {
             continue;
           }
           ImageIcon image = new ImageIcon(Files.readAllBytes(file));
