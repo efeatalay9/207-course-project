@@ -32,17 +32,26 @@ public final class FindReplacementsPresenter implements FindReplacementsOutputBo
   public void presentOptions(FindReplacementsResponse response) {
     List<OptionItem> items = new ArrayList<>();
     int fitting = 0;
+    int uncertain = 0;
     for (Option option : response.options()) {
       items.add(new OptionItem(option.sectionName(), label(option), option.fits()));
       if (option.fits()) {
         fitting++;
+      } else if (option.uncertain()) {
+        uncertain++;
       }
     }
     String course = response.courseCode() + " " + response.fullSection();
-    String heading = fitting == 0
-        ? "No other section of " + course + " fits. The closest options are listed."
-        : fitting + (fitting == 1 ? " section fits" : " sections fit") + " in place of "
-            + course + ".";
+    String heading;
+    if (fitting > 0) {
+      heading = fitting + (fitting == 1 ? " section fits" : " sections fit") + " in place of "
+          + course + ".";
+    } else if (uncertain > 0) {
+      heading = "No confirmed fit yet for " + course
+          + ". Some options may fit, so check their times.";
+    } else {
+      heading = "No other section of " + course + " fits. The closest options are listed.";
+    }
     viewModel.update(new ReplaceSectionViewModel.State(
         heading, response.offeringId(), response.fullSection(), items));
   }
@@ -81,6 +90,8 @@ public final class FindReplacementsPresenter implements FindReplacementsOutputBo
       verdict = "fits";
     } else if (!option.clashesWith().isEmpty()) {
       verdict = "clashes with " + String.join(", ", option.clashesWith());
+    } else if (!option.mayOverlapWith().isEmpty()) {
+      verdict = "may overlap with " + String.join(", ", option.mayOverlapWith());
     } else {
       verdict = "check times";
     }

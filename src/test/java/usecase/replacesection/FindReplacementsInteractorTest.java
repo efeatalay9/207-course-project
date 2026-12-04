@@ -234,6 +234,59 @@ class FindReplacementsInteractorTest {
   }
 
   @Test
+  void alternatingWeekOverlapIsPossibleRatherThanSure() {
+    MeetingTime alternating = new MeetingTime(DayOfWeek.MONDAY, LocalTime.of(10, 0),
+        LocalTime.of(11, 0), "20269", "BA1160", "BI_WEEKLY", "ONCE_A_WEEK");
+    CourseOffering csc209 = new CourseOffering("csc209", "CSC209H1", "Systems Programming",
+        "St. George", List.of("20269"), "F", StatusFlag.NO, List.of(
+            section("TUT0101", StatusFlag.NO, weekly(DayOfWeek.MONDAY, 11, 12)),
+            section("TUT0102", StatusFlag.NO, alternating),
+            section("TUT0103", StatusFlag.NO)));
+    Map<String, CourseOffering> catalogue = Map.of("csc209", csc209, "mat137", MAT137);
+    OfferingLookup scoped = id -> Optional.ofNullable(catalogue.get(id));
+    timetable.addSection("csc209", "TUT0101");
+    timetable.addSection("mat137", "LEC0101");
+
+    new FindReplacementsInteractor(timetable, scoped, new SectionOverlapChecker(scoped), output)
+        .execute(new FindReplacementsRequest("csc209", "TUT0101"));
+
+    FindReplacementsResponse response = (FindReplacementsResponse) events.get(0);
+    assertEquals(List.of("TUT0103", "TUT0102"),
+        response.options().stream().map(Option::sectionName).toList());
+    Option tba = response.options().get(0);
+    assertTrue(tba.timesUnknown());
+    assertTrue(tba.uncertain());
+    Option maybe = response.options().get(1);
+    assertEquals(List.of(), maybe.clashesWith());
+    assertEquals(List.of("MAT137Y1 LEC0101"), maybe.mayOverlapWith());
+    assertFalse(maybe.fits());
+    assertTrue(maybe.uncertain());
+  }
+
+  @Test
+  void sureClashHidesPossibleOverlapWithTheSameSection() {
+    selectAll();
+    SectionOverlapCheck fake = (candidates, selected) -> {
+      List<SectionOverlapResult> results = new ArrayList<>();
+      for (SelectedSection candidate : candidates) {
+        SelectedSection other = new SelectedSection("mat137", "LEC0101");
+        results.add(new SectionOverlapResult(candidate, List.of(
+            new SectionOverlapResult.Conflict(weekly(DayOfWeek.MONDAY, 9, 10), "MAT137Y1",
+                other, weekly(DayOfWeek.MONDAY, 9, 10), false),
+            new SectionOverlapResult.Conflict(weekly(DayOfWeek.MONDAY, 9, 10), "MAT137Y1",
+                other, weekly(DayOfWeek.MONDAY, 9, 10), true)), false));
+      }
+      return results;
+    };
+    new FindReplacementsInteractor(timetable, lookup, fake, output)
+        .execute(new FindReplacementsRequest("csc207", "TUT0101"));
+    Option first = ((FindReplacementsResponse) events.get(0)).options().get(0);
+    assertEquals(List.of("MAT137Y1 LEC0101"), first.clashesWith());
+    assertEquals(List.of(), first.mayOverlapWith());
+    assertFalse(first.uncertain());
+  }
+
+  @Test
   void ordersByClashCountThenName() {
     selectAll();
     SectionOverlapCheck fake = (candidates, selected) -> {

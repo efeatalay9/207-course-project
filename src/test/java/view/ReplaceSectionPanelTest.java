@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import domain.CourseOffering;
@@ -80,7 +81,15 @@ class ReplaceSectionPanelTest {
       assertEquals(2, panel.optionCount());
       assertTrue(panel.option(0).fits());
       assertEquals("TUT0103", panel.option(0).sectionName());
+      assertFalse(panel.replaceEnabled(), "Nothing is chosen for the student");
 
+      panel.selectOption(1);
+      assertTrue(panel.replaceEnabled(), "A clashing section can still be chosen on purpose");
+      panel.find();
+      assertFalse(panel.replaceEnabled(), "A new search clears the old choice");
+
+      panel.selectOption(0);
+      assertTrue(panel.replaceEnabled());
       panel.replaceWith(0);
       assertEquals(1, replaced.get());
       assertEquals(List.of(new SelectedSection("mat137", "LEC0101"),
