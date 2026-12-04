@@ -2,6 +2,8 @@ package interfaceadapter.openplan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import domain.SavedSection;
+import domain.SelectedSection;
 import interfaceadapter.viewtimetable.TimetableViewModel;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -28,6 +30,16 @@ class OpenPlanAdaptersTest {
         Instant.parse("2026-11-24T23:00:00Z")));
     assertEquals("Opened fall.json with 2 sections, saved Nov 24, 2026 at 6:00 PM.",
         model.status());
+
+    SavedSection gone = new SavedSection(new SelectedSection("mat137", "LEC0101"), "MAT137Y1",
+        "Calculus", "Y", "", "");
+    SavedSection unknown = SavedSection.of(new SelectedSection("csc207", "TUT0101"));
+    presenter.presentOpened(new OpenPlanResponse("fall.json", 3,
+        Instant.parse("2026-11-24T23:00:00Z"), List.of(gone, unknown), List.of(unknown)));
+    assertEquals("Opened fall.json with 3 sections, saved Nov 24, 2026 at 6:00 PM."
+        + " No longer in the catalogue (saved details, not checked): MAT137Y1 Y LEC0101"
+        + " (Calculus); csc207 TUT0101. Could not reach the catalogue to load csc207 TUT0101."
+        + " Search for the course again to see its times.", model.status());
 
     presenter.presentNoLocation();
     assertEquals("Choose a plan file to open.", model.status());

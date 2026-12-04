@@ -15,11 +15,13 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import usecase.openplan.OpenPlanInteractor;
+import usecase.plan.CatalogueScopeLookup;
 import usecase.saveplan.SavePlanInteractor;
 
 class PlanMenuBarTest {
@@ -35,9 +37,10 @@ class PlanMenuBarTest {
       AtomicInteger refreshes = new AtomicInteger();
       PlanMenuBar menu = new PlanMenuBar(
           new SavePlanController(new SavePlanInteractor(timetable, files,
+              id -> Optional.empty(), CatalogueScopeLookup.none(),
               new SavePlanPresenter(model), Clock.systemUTC())),
           new OpenPlanController(new OpenPlanInteractor(timetable, files,
-              new OpenPlanPresenter(model, ZoneOffset.UTC))),
+              saved -> Optional.empty(), new OpenPlanPresenter(model, ZoneOffset.UTC))),
           refreshes::incrementAndGet);
 
       timetable.addSection("csc207-fall", "LEC0101");

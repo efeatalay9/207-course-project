@@ -34,7 +34,7 @@ class SavedPlanTest {
   void restoreReplacesEverySelectionInOrder() {
     Timetable timetable = new Timetable();
     timetable.addSection("mat137-year", "LEC0101");
-    SavedPlan plan = new SavedPlan(1, SAVED, List.of(
+    SavedPlan plan = SavedPlan.of(1, SAVED, List.of(
         new SelectedSection("csc207-fall", "TUT0201"),
         new SelectedSection("csc207-fall", "LEC0101")));
 
@@ -48,7 +48,7 @@ class SavedPlanTest {
   void restoringAnEmptyPlanClearsTheTimetable() {
     Timetable timetable = new Timetable();
     timetable.addSection("csc207-fall", "LEC0101");
-    SavedPlan empty = new SavedPlan(1, SAVED, List.of());
+    SavedPlan empty = SavedPlan.of(1, SAVED, List.of());
 
     empty.restoreInto(timetable);
 
@@ -60,7 +60,7 @@ class SavedPlanTest {
   void selectionsCannotBeChangedFromOutside() {
     List<SelectedSection> source = new ArrayList<>();
     source.add(new SelectedSection("csc207-fall", "LEC0101"));
-    SavedPlan plan = new SavedPlan(1, SAVED, source);
+    SavedPlan plan = SavedPlan.of(1, SAVED, source);
     source.clear();
 
     assertEquals(1, plan.selections().size());
@@ -68,10 +68,38 @@ class SavedPlanTest {
   }
 
   @Test
-  void otherVersionsAreKeptButNotSupported() {
-    SavedPlan future = new SavedPlan(2, SAVED, List.of());
-    assertEquals(2, future.version());
+  void olderVersionsOpenButNewerVersionsAreNotSupported() {
+    assertTrue(SavedPlan.of(1, SAVED, List.of()).isSupported());
+    assertTrue(SavedPlan.of(SavedPlan.CURRENT_VERSION, SAVED, List.of()).isSupported());
+    SavedPlan future = SavedPlan.of(SavedPlan.CURRENT_VERSION + 1, SAVED, List.of());
+    assertEquals(SavedPlan.CURRENT_VERSION + 1, future.version());
     assertFalse(future.isSupported());
+  }
+
+  @Test
+  void keepsSavedDetailsAndExposesTheIdentities() {
+    SavedSection tutorial = new SavedSection(new SelectedSection("csc207-fall", "TUT0101"),
+        "CSC207H1", "Software Design", "F", "20269", "ARTSC");
+    SavedPlan plan = new SavedPlan(2, SAVED, List.of(tutorial));
+    Timetable timetable = new Timetable();
+
+    plan.restoreInto(timetable);
+
+    assertEquals(List.of(tutorial), plan.sections());
+    assertEquals(List.of(tutorial.selection()), plan.selections());
+    assertEquals(List.of(tutorial.selection()), timetable.selections());
+    assertThrows(UnsupportedOperationException.class, () -> plan.sections().clear());
+  }
+
+  @Test
+  void capturedSectionsHaveNoDetails() {
+    Timetable timetable = new Timetable();
+    timetable.addSection("csc207-fall", "LEC0101");
+
+    SavedPlan plan = SavedPlan.capture(timetable, SAVED);
+
+    assertEquals(List.of(SavedSection.of(new SelectedSection("csc207-fall", "LEC0101"))),
+        plan.sections());
   }
 
   @Test
@@ -79,8 +107,9 @@ class SavedPlanTest {
     assertThrows(IllegalArgumentException.class, () -> new SavedPlan(0, SAVED, List.of()));
     assertThrows(NullPointerException.class, () -> new SavedPlan(1, null, List.of()));
     assertThrows(NullPointerException.class, () -> new SavedPlan(1, SAVED, null));
+    assertThrows(NullPointerException.class, () -> SavedPlan.of(1, SAVED, null));
     assertThrows(NullPointerException.class, () -> SavedPlan.capture(null, SAVED));
-    SavedPlan plan = new SavedPlan(1, SAVED, List.of());
+    SavedPlan plan = SavedPlan.of(1, SAVED, List.of());
     assertThrows(NullPointerException.class, () -> plan.restoreInto(null));
   }
 }

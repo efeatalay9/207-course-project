@@ -1,9 +1,11 @@
 package interfaceadapter.openplan;
 
+import domain.SavedSection;
 import interfaceadapter.plan.PlanLabels;
 import interfaceadapter.viewtimetable.TimetableViewModel;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import usecase.openplan.OpenPlanOutputBoundary;
@@ -34,9 +36,31 @@ public final class OpenPlanPresenter implements OpenPlanOutputBoundary {
 
   @Override
   public void presentOpened(OpenPlanResponse response) {
-    viewModel.setStatus("Opened " + PlanLabels.fileName(response.location()) + " with "
-        + PlanLabels.sections(response.sectionCount()) + ", saved "
-        + SAVED_AT.format(response.savedAt().atZone(zone)) + ".");
+    StringBuilder status = new StringBuilder("Opened ")
+        .append(PlanLabels.fileName(response.location())).append(" with ")
+        .append(PlanLabels.sections(response.sectionCount())).append(", saved ")
+        .append(SAVED_AT.format(response.savedAt().atZone(zone))).append('.');
+    if (!response.missing().isEmpty()) {
+      status.append(" No longer in the catalogue (saved details, not checked): ")
+          .append(labels(response.missing())).append('.');
+    }
+    if (!response.unchecked().isEmpty()) {
+      status.append(" Could not reach the catalogue to load ")
+          .append(labels(response.unchecked()))
+          .append(". Search for the course again to see its times.");
+    }
+    viewModel.setStatus(status.toString());
+  }
+
+  private static String labels(List<SavedSection> sections) {
+    StringBuilder text = new StringBuilder();
+    for (SavedSection section : sections) {
+      if (text.length() > 0) {
+        text.append("; ");
+      }
+      text.append(section.label());
+    }
+    return text.toString();
   }
 
   @Override
