@@ -54,14 +54,14 @@ combination checker described below. Missing-component badges for manual edits
 remain separate planned work. See the
 [separate component-completeness design](docs/architecture.md#required-components-and-view-updates-planned).
 
-### 5. Save and reopen my timetable (Leon) — In progress
+### 5. Save and reopen my timetable (Leon) — Implemented
 
-As a student, I want to save my timetable and reopen it after closing the app
-so I can continue planning without rebuilding my schedule.
+As a student, I want to save my timetable, reopen it after closing the app, and
+quickly swap a section that fills up, so I can continue planning without
+rebuilding my schedule.
 
 https://github.com/efeatalay9/207-course-project/issues/14
 
-### 6. Find courses that fit my timetable (Matthew) — Implemented on this branch
 Use **Plan → Save Plan...** to write the selected sections to a small versioned
 JSON file, and **Plan → Open Plan...** to load them again after a restart. The
 file also keeps each section's course code, title, term, and section label, so a
@@ -167,7 +167,7 @@ https://github.com/efeatalay9/207-course-project/issues/10
 | Jingyan Lin | Add a section and view its meeting times | Story 7 · Check prerequisites (UC-07) | In Progress |
 | Vincent He | View the weekly grid and remove a section | Story 8 · Check walking time (UC-08) | Planned |
 | Efe Atalay | Live catalogue integration | Story 9 · Compare generated timetables (UC-11) | Planned |
-| Leon Ren | Saved-plan entity and data-access interface | Story 5 · Save and reopen a timetable (UC-12) | In progress |
+| Leon Ren | Saved-plan entity and data-access interface | Story 5 · Save and reopen a timetable (UC-12) and replace a full section (UC-13) | Implemented |
 
 ### Official planning workflows
 
@@ -179,7 +179,7 @@ The project plan assigns these workflows to leads and gives each one an acceptan
 | Offering details | See academic requirements, section times, delivery, linkage, availability, enrolment controls, locations, and syllabus links. Preview, add, and lock sections. | Basic section information and addition work. Preview, lock, and remaining metadata are planned. |
 | My Timetable | Inspect and remove sections, view either or both terms, block personal time, and diagnose overlaps | Single-session grid, removal, overlap flags, and hover explanations work. Both-term view, time blocks, and required-component checks are planned. |
 | Course Plan | Build a basket, clear it, and generate using term preferences, fixed sections, and blocked time | Planned |
-| Save, share, and export | Reopen saved work, open a shared link on a second installation, print, and export PDF and PNG | Planned |
+| Save, share, and export | Reopen saved work, open a shared link on a second installation, print, and export PDF and PNG | Save and reopen work for selected sections, and a full section can be replaced. Sharing, printing, and PDF/PNG export are planned. |
 
 This build extends the live catalogue and timetable integration from [PR #9](https://github.com/efeatalay9/207-course-project/pull/9) with non-blocking overlap warnings. Earlier audit counts in the documentation refer to explicitly named historical commits.
 
@@ -195,13 +195,15 @@ This build combines the live catalogue with validated section addition. Students
 | `MeetingTime` | Day, start/end, session, recurrence, location | `day()`, `start()`, `end()`, and `session()` describe the meeting's scheduled time. |
 | `SelectedSection` | Offering ID and section name | `offeringId()` and `sectionName()` identify a section in a specific offering. |
 | `Timetable` | Ordered set of selected sections | `addSection()`, `addSections()`, `removeSection()`, `contains()`, and `selections()` manage chosen sections. Locks and personal blocks are planned. |
+| `SavedSection` | Selected section, plus its saved course code, title, term, and catalogue term/division | Keeps enough detail to fetch the section again after a restart, or to name it if it is no longer in the catalogue. |
+| `SavedPlan` | Format version, save time, saved sections | The snapshot written to and read from a plan file. Older file versions still open. |
 | `CoursePlan` and `AcademicProfile` | Basket and term preferences. Completed course codes and optional grades. | Planned. Stores generation choices and the local facts used in prerequisite checking. |
 
 ## API usage and persistence
 
 The app uses the official U of T Timetable Builder adapter from PR #9. The app loads the current filter choices and fetches courses after the student chooses a term and division and searches. On November 24, the packaged Java code returned one Fall 2026 Arts & Science offering of CSC108H1 with ten sections. The prerequisite prototype uses a separate rules file and evaluates the student's profile locally. [Official Timetable Builder](https://ttb.utoronto.ca/) · [Merged API PR #9](https://github.com/efeatalay9/207-course-project/pull/9) · [Course API flow](docs/implementation-guide.md#catalogue-ingestion-and-search) · [Prerequisite reference](reference/prerequisites/README.md)
 
-**Selections currently live only in memory and are lost when the app closes.** Save and reopen are planned using a versioned local plan file. The raw September 5, 2026 catalogue contains 8,172 offerings and 7,094 distinct codes. The walking reference covers all 2,281 within-campus building pairs in that archive. It combines 2,215 official campus map estimates with 66 OpenStreetMap pedestrian routes for 700 University Avenue. Every row has a source and collection date. [Walking file](reference/timetable-data/walking.json) · [Catalogue field mapping and walking provenance](reference/timetable-data/README.md)
+**Selections can be saved and reopened.** **Plan → Save Plan...** writes the selected sections to a versioned local JSON file, and **Plan → Open Plan...** loads it again after a restart. Each saved section keeps its course code, title, term, and the term and division of the search that found it, so Open Plan can fetch it again from the Timetable Builder and can still name a section that has disappeared. A broken or newer-version file is refused, and the open timetable stays unchanged. The raw September 5, 2026 catalogue contains 8,172 offerings and 7,094 distinct codes. The walking reference covers all 2,281 within-campus building pairs in that archive. It combines 2,215 official campus map estimates with 66 OpenStreetMap pedestrian routes for 700 University Avenue. Every row has a source and collection date. [Walking file](reference/timetable-data/walking.json) · [Catalogue field mapping and walking provenance](reference/timetable-data/README.md)
 
 ## Design Diagrams
 
