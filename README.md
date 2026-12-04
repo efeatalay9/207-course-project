@@ -62,6 +62,25 @@ so I can continue planning without rebuilding my schedule.
 https://github.com/efeatalay9/207-course-project/issues/14
 
 ### 6. Find courses that fit my timetable (Matthew) — Implemented on this branch
+Use **Plan → Save Plan...** to write the selected sections to a small versioned
+JSON file, and **Plan → Open Plan...** to load them again after a restart. The
+file also keeps each section's course code, title, term, and section label, so a
+section that is no longer in the catalogue is still named clearly.
+
+If a section fills up, **Plan → Find Replacement...** lists the other sections of
+that course and type that are linked to the lecture you are keeping, with the ones
+that fit around the rest of the timetable first. A row says **clashes with** for a
+confirmed overlap and **may overlap with** when the times are uncertain (for
+example, alternating weeks). Nothing is selected at first: **Replace** stays off
+until you click a row, so you can still choose a clashing section on purpose.
+**Plan → Undo Replace** swaps the original section back and keeps any other
+changes made after the swap. Undo is turned off if the swapped-in section was
+removed or replaced since then.
+
+Current scope: only the selected sections are saved. Settings, locks, and time
+blocks from the wider UC-12 plan are future work.
+
+### 6. Find courses that fit my timetable (Matthew) - In progress
 
 As a student, I want to find courses with a complete set of sections that
 fits my current timetable so I can narrow down my options.
@@ -129,6 +148,7 @@ https://github.com/efeatalay9/207-course-project/issues/10
   - [PR #17 — Overlap warnings](https://github.com/efeatalay9/207-course-project/pull/17), for the implemented warning behavior.
 - **Story 5 — Save and reopen my timetable**
   - **Save a plan** and **Open a plan** are both covered by [UC-12 — Save and open a plan](docs/project-plan.md#uc-12-save-and-open-a-plan).
+  - **Replace a full section** is covered by [UC-13 — Replace a section that filled up](docs/project-plan.md#uc-13-replace-a-section-that-filled-up).
 - **Story 6 — Find courses that fit my timetable**
   - [UC-05 — Find courses that fit my timetable](docs/project-plan.md#uc-05-find-courses-that-fit-my-timetable)
 - **Story 7 — Check prerequisites against my completed courses**
