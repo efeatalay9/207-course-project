@@ -77,6 +77,12 @@ until you click a row, so you can still choose a clashing section on purpose.
 changes made after the swap. Undo is turned off if the swapped-in section was
 removed or replaced since then.
 
+**Plan → Export to Calendar...** writes your classes to an `.ics` file. Import it
+into Google Calendar, Apple Calendar, or Outlook and each class repeats every week
+(or every second week) until the last day of classes, with Thanksgiving, Good
+Friday, and reading week left out. Term dates come from the U of T sessional
+dates for 2026–27 and 2027–28; other fall and winter terms use typical dates.
+
 Current scope: only the selected sections are saved. Settings, locks, and time
 blocks from the wider UC-12 plan are future work.
 
@@ -149,6 +155,7 @@ https://github.com/efeatalay9/207-course-project/issues/10
 - **Story 5 — Save and reopen my timetable**
   - **Save a plan** and **Open a plan** are both covered by [UC-12 — Save and open a plan](docs/project-plan.md#uc-12-save-and-open-a-plan).
   - **Replace a full section** is covered by [UC-13 — Replace a section that filled up](docs/project-plan.md#uc-13-replace-a-section-that-filled-up).
+  - **Export to a calendar** is covered by [UC-15 — Export or Print a Timetable](docs/project-plan.md#uc-15-export-or-print-a-timetable) (calendar export only; print, PDF, and PNG are not built).
 - **Story 6 — Find courses that fit my timetable**
   - [UC-05 — Find courses that fit my timetable](docs/project-plan.md#uc-05-find-courses-that-fit-my-timetable)
 - **Story 7 — Check prerequisites against my completed courses**
