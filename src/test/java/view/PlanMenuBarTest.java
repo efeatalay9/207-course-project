@@ -7,6 +7,10 @@ import domain.SelectedSection;
 import domain.Timetable;
 import interfaceadapter.openplan.OpenPlanController;
 import interfaceadapter.openplan.OpenPlanPresenter;
+import interfaceadapter.replacesection.ApplyReplacementPresenter;
+import interfaceadapter.replacesection.FindReplacementsPresenter;
+import interfaceadapter.replacesection.ReplaceSectionController;
+import interfaceadapter.replacesection.ReplaceSectionViewModel;
 import interfaceadapter.saveplan.SavePlanController;
 import interfaceadapter.saveplan.SavePlanPresenter;
 import interfaceadapter.viewtimetable.TimetableViewModel;
@@ -22,6 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import usecase.openplan.OpenPlanInteractor;
 import usecase.plan.CatalogueScopeLookup;
+import usecase.replacesection.ApplyReplacementInteractor;
+import usecase.replacesection.FindReplacementsInteractor;
 import usecase.saveplan.SavePlanInteractor;
 
 class PlanMenuBarTest {
@@ -64,5 +70,35 @@ class PlanMenuBarTest {
   void addsTheJsonExtensionOnlyWhenMissing() {
     assertEquals("a.json", PlanMenuBar.withExtension(new File("a")).getName());
     assertEquals("b.JSON", PlanMenuBar.withExtension(new File("b.JSON")).getName());
+  }
+
+  @Test
+  void replaceItemsAreAddedAndUndoRedraws() throws Exception {
+    SwingUtilities.invokeAndWait(() -> {
+      Timetable timetable = new Timetable();
+      TimetableViewModel model = new TimetableViewModel();
+      JsonPlanFileDataAccess files = new JsonPlanFileDataAccess();
+      AtomicInteger refreshes = new AtomicInteger();
+      PlanMenuBar menu = new PlanMenuBar(
+          new SavePlanController(new SavePlanInteractor(timetable, files,
+              id -> Optional.empty(), CatalogueScopeLookup.none(),
+              new SavePlanPresenter(model), Clock.systemUTC())),
+          new OpenPlanController(new OpenPlanInteractor(timetable, files,
+              saved -> Optional.empty(), new OpenPlanPresenter(model, ZoneOffset.UTC))),
+          refreshes::incrementAndGet);
+      ReplaceSectionViewModel options = new ReplaceSectionViewModel();
+      ReplaceSectionController replace = new ReplaceSectionController(
+          new FindReplacementsInteractor(timetable, id -> Optional.empty(), (c, s) -> List.of(),
+              new FindReplacementsPresenter(options)),
+          new ApplyReplacementInteractor(timetable, new ApplyReplacementPresenter(model)));
+
+      menu.addReplaceSection(replace, options, model);
+      menu.undoReplace(replace);
+
+      assertEquals(5, menu.getMenu(0).getItemCount());
+      assertEquals("Find Replacement...", menu.getMenu(0).getItem(3).getText());
+      assertEquals("There is no replacement to undo.", model.status());
+      assertEquals(1, refreshes.get());
+    });
   }
 }
