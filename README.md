@@ -118,7 +118,7 @@ https://github.com/efeatalay9/207-course-project/issues/10
 | Team member | Implemented foundation | Current lead use case | Status |
 | --- | --- | --- | --- |
 | Matthew Chen | Course search and overlap warnings | Story 6 · Find courses that fit my timetable (UC-05) | Planned |
-| Jingyan Lin | Add a section and view its meeting times | Story 7 · Check prerequisites (UC-07) | Planned |
+| Jingyan Lin | Add a section and view its meeting times | Story 7 · Check prerequisites (UC-07) | In Progress |
 | Vincent He | View the weekly grid and remove a section | Story 8 · Check walking time (UC-08) | Planned |
 | Efe Atalay | Live catalogue integration | Story 9 · Compare generated timetables (UC-11) | Planned |
 | Leon Ren | Saved-plan entity and data-access interface | Story 5 · Save and reopen a timetable (UC-12) | In progress |
@@ -176,6 +176,17 @@ On macOS, open the checkout in Finder and double-click `Run Course Search.comman
 The double-click app launcher starts live mode, which needs internet. Select a
 term and division first; live suggestions begin after three characters. Offline
 mode retains the complete sorted code index and binary-search suggestions.
+
+### Check prerequisites
+
+Search for a course and select a section from the offering you want to check.
+Click **Check Prerequisites** and enter one completed course code and percentage
+grade per line, such as `CSC148H1, 60`. Every course you enter needs a grade.
+
+Tick **This is my complete course history** if you’ve listed all your completed
+courses. The result shows the published prerequisite wording and any relevant
+notes. Requirements that depend on credit totals, GPA, or other information
+the dialog doesn’t collect may show **Needs review**.
 
 For a deterministic overlap demo, run from the repository root:
 
