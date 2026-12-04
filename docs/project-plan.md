@@ -125,7 +125,7 @@ Keep these as acceptance checks for the planned CSC207 app. Mark an item complet
 
 **Success outcome.** The app states which listed requirements are satisfied, which are missing, or which require review, with the published wording available.
 
-1. The student adds completed courses from catalogue suggestions. They may add the grade required by a minimum-grade rule.
+1. The student types each completed course code and its percentage grade, one course per line. For example, they enter CSC148H1, 60
 2. The interactor gets the rule for the offering ID. The evaluator compares it with completed course codes, known grades, and any supported profile facts kept locally.
 3. The presenter shows **Prerequisites met**, **Requirement missing**, **Needs review**, or **No prerequisite listed**. When possible it explains the decisive requirement.
 4. The student can edit a grade or completed course and check again.

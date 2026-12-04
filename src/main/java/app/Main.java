@@ -61,6 +61,11 @@ import view.ConsoleSearchView;
 import view.PlanMenuBar;
 import view.SearchView;
 import view.WeeklyTimetablePanel;
+import dataaccess.prerequisites.ArchivedPrerequisiteEvaluator;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesPresenter;
+import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
+import usecase.checkprerequisites.CheckPrerequisitesInteractor;
 
 /** Chooses the catalogue source and wires the desktop or console application. */
 public final class Main {
@@ -140,6 +145,7 @@ public final class Main {
             choices,
             "Live catalogue: U of T Timetable Builder",
             false,
+            false,
             input,
             output);
         return 0;
@@ -164,6 +170,7 @@ public final class Main {
           null,
           source,
           options.console(),
+          options.bundledSnapshot(),
           input,
           output);
       return 0;
@@ -191,6 +198,7 @@ public final class Main {
       SearchView.Filters filters,
       String source,
       boolean console,
+      boolean bundledSnapshot,
       Reader input,
       PrintWriter output)
       throws IOException {
@@ -263,6 +271,21 @@ public final class Main {
           new CheckSectionOverlapsController(
               new CheckSectionOverlapsInteractor(
                   timetable, overlapCheck, new CheckSectionOverlapsPresenter(viewModel))));
+
+      try {
+        CheckPrerequisitesViewModel prerequisiteModel = new CheckPrerequisitesViewModel();
+        CheckPrerequisitesPresenter prerequisitePresenter =
+            new CheckPrerequisitesPresenter(prerequisiteModel);
+        CheckPrerequisitesInteractor prerequisiteInteractor =
+            new CheckPrerequisitesInteractor(
+                ArchivedPrerequisiteEvaluator.loadBundled(), prerequisitePresenter);
+
+        desktopView.setPrerequisiteChecker(new CheckPrerequisitesController(prerequisiteInteractor),
+            prerequisiteModel, bundledSnapshot);
+      } catch (IOException exception) {
+        output.println("Could not load prerequisite rules: " + exception.getMessage());
+      }
+
       desktopView.show();
       PlanMenuBar planMenu = new PlanMenuBar(savePlan, openPlan, timetablePanel::refresh);
       planMenu.addReplaceSection(replaceSection, replaceModel, timetableModel);
@@ -290,7 +313,8 @@ public final class Main {
 
   // Startup options are separate from search requests and do not enter the use case.
   private record LaunchOptions(
-      boolean console, boolean sample, boolean help, boolean live, Path catalogue) {
+      boolean console, boolean sample, boolean help, boolean live, boolean bundledSnapshot,
+      Path catalogue) {
     // Reject conflicting data sources and unknown arguments instead of silently ignoring them.
     static LaunchOptions parse(String[] args) {
       boolean console = false;
@@ -322,6 +346,7 @@ public final class Main {
           sample,
           help,
           !console && sourceOptions == 0,
+          !sample && catalogue == null && (offline || console),
           catalogue == null ? Path.of(DEFAULT_CATALOGUE) : catalogue);
     }
   }

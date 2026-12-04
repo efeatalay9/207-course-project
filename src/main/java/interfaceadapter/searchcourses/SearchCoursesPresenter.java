@@ -78,7 +78,9 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
                     meetingDetails.append("No scheduled meeting times available.\n");
                 }
 
-                SectionChoice choice = new SectionChoice(offering.id(), section.name(), label, meetingDetails.toString());
+                SectionChoice choice = new SectionChoice(offering.id(), section.name(), label,
+                    meetingDetails.toString(), offering.code(),
+                    offering.prerequisiteText(), offering.prerequisiteNotes());
                 choices.add(choice);
             }
         }
