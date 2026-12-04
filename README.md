@@ -60,6 +60,14 @@ so I can continue planning without rebuilding my schedule.
 
 https://github.com/efeatalay9/207-course-project/issues/14
 
+Use **Plan → Save Plan...** to write the selected sections to a small versioned
+JSON file, and **Plan → Open Plan...** to load them again after a restart. The
+file also keeps each section's course code, title, term, and section label, so a
+section that is no longer in the catalogue is still named clearly.
+
+Current scope: only the selected sections are saved. Settings, locks, and time
+blocks from the wider UC-12 plan are future work.
+
 ### 6. Find courses that fit my timetable (Matthew) - In progress
 
 As a student, I want to find courses with a complete set of sections that
