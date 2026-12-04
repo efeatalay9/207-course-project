@@ -181,6 +181,8 @@ Keep these as acceptance checks for the planned CSC207 app. Mark an item complet
 3. Rank viable alternatives by fewest changed sections and then the established preference order. Display the course data timestamp and whether availability is confirmed or needs checking.
 4. Preview the result. If the student accepts, apply it to the active plan and offer to preserve the original in a separate backup. The replacement can also be saved independently.
 
+**Deliberate choice.** The dialog never picks an option for the student. Every row starts unselected and **Replace** stays disabled until the student clicks one. A student may knowingly choose a row that clashes. Each row says **clashes with** for a confirmed overlap and **may overlap with** for a possible one, such as sections on alternating weeks. When nothing surely fits but some rows have possible overlaps or times to be announced, the heading says **No confirmed fit yet** instead of saying that nothing fits.
+
 **Extensions.** At step 2, a confirmed unavailable section cannot serve as the replacement. Unknown or stale availability may support a time-compatible suggestion labelled **Verify availability**. If no candidate fits, explain the constraint and keep the active timetable. At step 4, cancelling or closing the preview keeps the original choices.
 
 **Acceptance fixture.** A chosen tutorial fills. One alternate tutorial belongs to a different lecture. A correctly linked tutorial fits without changes to other courses. Show the legal option and confirm that the saved original remains available.
