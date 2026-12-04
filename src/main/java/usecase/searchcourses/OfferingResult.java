@@ -9,15 +9,19 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 // Immutable data crossing the output boundary; no domain behaviour or UI formatting.
 public record OfferingResult(String id, String code, String title, String campus,
                              List<String> sessions, String termDesignation,
-                             StatusFlag cancelled, List<SectionResult> sections) {
+                             StatusFlag cancelled, List<SectionResult> sections,
+                             Optional<String> prerequisiteText,
+                             List<String> prerequisiteNotes) {
     // Preserve independent read-only snapshots of nested results.
     public OfferingResult {
         sessions = List.copyOf(sessions);
         sections = List.copyOf(sections);
+        prerequisiteNotes = List.copyOf(prerequisiteNotes);
     }
 
     // Convert domain data and give sections and meetings a stable display order.
@@ -27,7 +31,7 @@ public record OfferingResult(String id, String code, String title, String campus
                 .map(OfferingResult::sectionResult).toList();
         return new OfferingResult(offering.id(), offering.code(), offering.title(), offering.campus(),
                 offering.sessions().stream().sorted().toList(), offering.termDesignation(),
-                offering.cancelled(), sections);
+                offering.cancelled(), sections, offering.prerequisiteText(), offering.prerequisiteNotes());
     }
 
     // Copy one section, keeping its meeting order independent of the storage adapter's order.

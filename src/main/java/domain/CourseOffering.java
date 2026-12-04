@@ -15,6 +15,8 @@ import java.util.Optional;
  * @param termDesignation the catalogue's term label
  * @param cancelled the offering's cancellation status
  * @param sections the lectures, tutorials, and practicals associated with this offering
+ * @param prerequisiteText the published prerequisite wording, if available
+ * @param prerequisiteNotes the published notes relevant to the prerequisites
  */
 public record CourseOffering(
     String id,
@@ -24,7 +26,9 @@ public record CourseOffering(
     List<String> sessions,
     String termDesignation,
     StatusFlag cancelled,
-    List<Section> sections) {
+    List<Section> sections,
+    Optional<String> prerequisiteText,
+    List<String> prerequisiteNotes) {
   /** Validates the identifiers and takes immutable copies of the sessions and sections. */
   public CourseOffering {
     Objects.requireNonNull(id, "id");
@@ -38,6 +42,22 @@ public record CourseOffering(
     }
     sessions = List.copyOf(sessions);
     sections = List.copyOf(sections);
+    Objects.requireNonNull(prerequisiteText, "prerequisiteText");
+    prerequisiteNotes = List.copyOf(prerequisiteNotes);
+  }
+
+  /** Creates an offering when prerequisite information is unavailable. */
+  public CourseOffering(
+      String id,
+      String code,
+      String title,
+      String campus,
+      List<String> sessions,
+      String termDesignation,
+      StatusFlag cancelled,
+      List<Section> sections) {
+    this(id, code, title, campus, sessions, termDesignation, cancelled, sections,
+        Optional.empty(), List.of());
   }
 
   /**
