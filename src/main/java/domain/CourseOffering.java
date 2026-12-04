@@ -15,6 +15,8 @@ import java.util.Optional;
  * @param termDesignation the catalogue's term label
  * @param cancelled the offering's cancellation status
  * @param sections the lectures, tutorials, and practicals associated with this offering
+ * @param prerequisiteText the published prerequisite wording, if available
+ * @param prerequisiteNotes the published qualifying notes
  * @param requirements verified component rules, or an explicit unknown result
  */
 public record CourseOffering(
@@ -26,6 +28,8 @@ public record CourseOffering(
     String termDesignation,
     StatusFlag cancelled,
     List<Section> sections,
+    Optional<String> prerequisiteText,
+    List<String> prerequisiteNotes,
     ComponentRequirements requirements) {
   /** Validates the identifiers and takes immutable copies of the sessions and sections. */
   public CourseOffering {
@@ -41,6 +45,8 @@ public record CourseOffering(
     sessions = List.copyOf(sessions);
     sections = List.copyOf(sections);
     Objects.requireNonNull(requirements, "requirements");
+    Objects.requireNonNull(prerequisiteText, "prerequisiteText");
+    prerequisiteNotes = List.copyOf(prerequisiteNotes);
   }
 
   /** Preserves callers that have no verified component evidence. */
@@ -62,6 +68,57 @@ public record CourseOffering(
         termDesignation,
         cancelled,
         sections,
+        ComponentRequirements.unknown());
+  }
+
+  /** Preserves fit callers without prerequisite evidence. */
+  public CourseOffering(
+      String id,
+      String code,
+      String title,
+      String campus,
+      List<String> sessions,
+      String termDesignation,
+      StatusFlag cancelled,
+      List<Section> sections,
+      ComponentRequirements requirements) {
+    this(
+        id,
+        code,
+        title,
+        campus,
+        sessions,
+        termDesignation,
+        cancelled,
+        sections,
+        Optional.empty(),
+        List.of(),
+        requirements);
+  }
+
+  /** Preserves prerequisite callers without verified component rules. */
+  public CourseOffering(
+      String id,
+      String code,
+      String title,
+      String campus,
+      List<String> sessions,
+      String termDesignation,
+      StatusFlag cancelled,
+      List<Section> sections,
+      Optional<String> prerequisiteText,
+      List<String> prerequisiteNotes) {
+    this(
+        id,
+        code,
+        title,
+        campus,
+        sessions,
+        termDesignation,
+        cancelled,
+        sections,
+        prerequisiteText,
+        prerequisiteNotes,
         ComponentRequirements.unknown());
   }
 

@@ -208,7 +208,7 @@ class LinkedCourseFitCheckerTest {
   }
 
   @Test
-  void unknownRecurrenceAndBlankSessionCannotCertifyFitOnAnEmptyTimetable() throws Exception {
+  void nonoverlappingBiWeeklyMeetingsFitButBlankSessionsRemainUnknown() throws Exception {
     for (MeetingTime meeting :
         List.of(
             new MeetingTime(
@@ -230,7 +230,82 @@ class LinkedCourseFitCheckerTest {
       Section tutorial =
           new Section("TUT0101", "TUT", StatusFlag.NO, StatusFlag.NO, List.of(meeting), List.of());
       CourseOffering candidate = offering(List.of(section("LEC0101", 9), tutorial), REQUIRED);
-      assertEquals(Outcome.NEEDS_REVIEW, check(candidate, List.of(), List.of(candidate)).outcome());
+      assertEquals(
+          meeting.session().isBlank() ? Outcome.NEEDS_REVIEW : Outcome.FITS,
+          check(candidate, List.of(), List.of(candidate)).outcome());
+    }
+  }
+
+  @Test
+  void biWeeklySelectionOnlyRequiresReviewWhenItsIntervalCouldOverlap() throws Exception {
+    CourseOffering candidate =
+        offering(
+            List.of(section("LEC0101", 9)),
+            new ComponentRequirements(true, List.of("LEC"), List.of(), "Lecture only"));
+    List<MeetingTime> meetings =
+        List.of(
+            new MeetingTime(
+                DayOfWeek.FRIDAY,
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 0),
+                "20269",
+                "",
+                "BI_WEEKLY",
+                ""),
+            new MeetingTime(
+                DayOfWeek.MONDAY,
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "20269",
+                "",
+                "BI_WEEKLY",
+                ""),
+            new MeetingTime(
+                DayOfWeek.MONDAY,
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 0),
+                "20271",
+                "",
+                "BI_WEEKLY",
+                ""),
+            new MeetingTime(
+                DayOfWeek.MONDAY,
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 0),
+                "20269",
+                "",
+                "BI_WEEKLY",
+                ""));
+    for (int index = 0; index < meetings.size(); index++) {
+      Section lab =
+          new Section(
+              "PRA0101",
+              "PRA",
+              StatusFlag.NO,
+              StatusFlag.NO,
+              List.of(meetings.get(index)),
+              List.of());
+      CourseOffering existing =
+          new CourseOffering(
+              "existing",
+              "CSC200H1",
+              "",
+              "",
+              List.of(meetings.get(index).session()),
+              "F",
+              StatusFlag.NO,
+              List.of(lab));
+      CourseFitResult result =
+          check(
+              candidate,
+              List.of(new SelectedSection("existing", "PRA0101")),
+              List.of(candidate, existing));
+      assertEquals(index == 3 ? Outcome.NEEDS_REVIEW : Outcome.FITS, result.outcome());
+      assertFalse(result.diagnostics().stream().anyMatch(d -> d.reason() == Reason.TIMES_UNKNOWN));
+      if (index == 3) {
+        assertTrue(
+            result.diagnostics().stream().anyMatch(d -> d.reason() == Reason.POSSIBLE_OVERLAP));
+      }
     }
   }
 
