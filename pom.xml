@@ -39,7 +39,8 @@
                     <suppressionsLocation>checkstyle/checkstyle-suppressions.xml</suppressionsLocation>
                     <consoleOutput>true</consoleOutput>
                     <violationSeverity>warning</violationSeverity>
-                    <includeTestSourceDirectory>false</includeTestSourceDirectory>
+                    <!-- Check test code too (src/test/java), as before this change. -->
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
                     <!-- Report only until the team has reformatted existing code with
                          `./mvnw spotless:apply`; then set this to true so style breaks the build. -->
                     <failOnViolation>${checkstyle.failOnViolation}</failOnViolation>

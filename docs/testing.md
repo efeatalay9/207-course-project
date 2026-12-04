@@ -180,21 +180,34 @@ In a unit test, instantiate the interactor with a small fake gateway and a prese
 
 The draft rubric requires use of Checkstyle or a similar tool for Excellent or
 above in Code Quality and evidence of that use. See the [course expectations](project-expectations.md#style-and-checkstyle).
-Maven now has an opt-in Checkstyle goal using version **10.26.1** and the course's
-Google rules. The changed Java files use Google Java Format 1.17.0 and document
-their public classes, constructors, and behaviour. Run a strict check on the
-files being reviewed. For example, this checks the Add Section code and tests:
+Maven runs Checkstyle **10.26.1** with the course notes' Google rules
+([`checkstyle/google_checks.xml`](../checkstyle/google_checks.xml)) in the
+`validate` phase, so every `./mvnw validate`, `test`, or `package` run prints a
+style report first. It checks **both `src/main/java` and `src/test/java`**, so
+test code gets the same style feedback as production code. For now it only
+reports: findings are printed as warnings and do not fail the build. After the
+team reformats the existing code, set `checkstyle.failOnViolation` to `true` in
+`pom.xml` so new style breaks fail the build.
+
+See every finding without running the tests:
 
 ```sh
-./mvnw checkstyle:check '-Dcheckstyle.includes=**/addsection/*.java'
+./mvnw validate
 ```
 
-To collect findings from the entire repo without making existing findings fail
-the run:
+Run a strict check on the files being reviewed. For example, this checks the
+Add Section code and tests and fails on any finding:
 
 ```sh
-./mvnw checkstyle:check -Dcheckstyle.failOnViolation=false
+./mvnw checkstyle:check -Dcheckstyle.failOnViolation=true '-Dcheckstyle.includes=**/addsection/*.java'
 ```
+
+Spotless with google-java-format **1.22.0** is available on demand and never
+runs on its own. `./mvnw spotless:check` lists files that are not formatted, and
+`./mvnw spotless:apply` reformats them. Run `spotless:apply` in its own commit so
+feature diffs stay easy to review. Add a `<suppress>` entry to
+[`checkstyle/checkstyle-suppressions.xml`](../checkstyle/checkstyle-suppressions.xml)
+only when a specific file must be exempted.
 
 The combined build passed a strict Checkstyle run over all **31 changed Java
 files**. The whole-repo report still has findings in other files. Maven writes
