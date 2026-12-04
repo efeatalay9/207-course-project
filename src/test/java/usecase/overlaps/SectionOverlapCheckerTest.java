@@ -97,6 +97,7 @@ class SectionOverlapCheckerTest {
                 List.of(new SelectedSection("existing", "LEC0101")))
             .get(0);
     assertFalse(result.conflicts().get(0).confirmed());
+    assertFalse(result.incomplete(), "Known bi-weekly times are not missing times");
   }
 
   @Test
