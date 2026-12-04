@@ -96,9 +96,9 @@ public final class ReplaceSectionPanel extends JPanel {
     for (OptionItem item : state.options()) {
       optionModel.addElement(item);
     }
-    if (!optionModel.isEmpty()) {
-      optionList.setSelectedIndex(0);
-    }
+    // Nothing is chosen for the student: Replace stays off until they click a row.
+    optionList.clearSelection();
+    replaceButton.setEnabled(false);
   }
 
   /**
@@ -122,6 +122,19 @@ public final class ReplaceSectionPanel extends JPanel {
    */
   void chooseSection(int index) {
     sectionChooser.setSelectedIndex(index);
+  }
+
+  /**
+   * Clicks a row in the options list, as the student would.
+   *
+   * @param index the row to select
+   */
+  void selectOption(int index) {
+    optionList.setSelectedIndex(index);
+  }
+
+  boolean replaceEnabled() {
+    return replaceButton.isEnabled();
   }
 
   String headingText() {

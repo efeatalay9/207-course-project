@@ -28,26 +28,52 @@ public record FindReplacementsResponse(
    *
    * @param sectionName the section name
    * @param meetings when the section meets
-   * @param clashesWith the selected sections it overlaps, for example "MAT137Y1 LEC0101"
+   * @param clashesWith the selected sections it surely overlaps, for example "MAT137Y1 LEC0101"
+   * @param mayOverlapWith the selected sections it might overlap, for example when one of them
+   *     meets only in alternating weeks
    * @param timesUnknown true when some times are unknown, so a fit cannot be confirmed
    */
   public record Option(
       String sectionName, List<Meeting> meetings, List<String> clashesWith,
-      boolean timesUnknown) {
+      List<String> mayOverlapWith, boolean timesUnknown) {
     /** Copies the lists so later changes cannot alter the option. */
     public Option {
       Objects.requireNonNull(sectionName, "sectionName");
       meetings = List.copyOf(meetings);
       clashesWith = List.copyOf(clashesWith);
+      mayOverlapWith = List.copyOf(mayOverlapWith);
     }
 
     /**
-     * Reports whether the section fits around the rest of the timetable.
+     * Creates an option with no possible overlaps.
      *
-     * @return true when it has no clashes and all times are known
+     * @param sectionName the section name
+     * @param meetings when the section meets
+     * @param clashesWith the selected sections it surely overlaps
+     * @param timesUnknown true when some times are unknown
+     */
+    public Option(
+        String sectionName, List<Meeting> meetings, List<String> clashesWith,
+        boolean timesUnknown) {
+      this(sectionName, meetings, clashesWith, List.of(), timesUnknown);
+    }
+
+    /**
+     * Reports whether the section surely fits around the rest of the timetable.
+     *
+     * @return true when it has no clashes, no possible overlaps, and all times are known
      */
     public boolean fits() {
-      return clashesWith.isEmpty() && !timesUnknown;
+      return clashesWith.isEmpty() && mayOverlapWith.isEmpty() && !timesUnknown;
+    }
+
+    /**
+     * Reports whether a fit is uncertain: no sure clash, but times are unknown or may overlap.
+     *
+     * @return true when the section might fit but this cannot be confirmed
+     */
+    public boolean uncertain() {
+      return clashesWith.isEmpty() && !fits();
     }
   }
 

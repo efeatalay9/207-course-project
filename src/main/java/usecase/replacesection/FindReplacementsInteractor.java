@@ -38,6 +38,7 @@ public final class FindReplacementsInteractor implements FindReplacementsInputBo
   private static final Comparator<Option> BEST_FIRST =
       Comparator.comparing((Option option) -> !option.fits())
           .thenComparingInt(option -> option.clashesWith().size())
+          .thenComparingInt(option -> option.mayOverlapWith().size())
           .thenComparing(Option::timesUnknown)
           .thenComparing(Option::sectionName);
 
@@ -167,9 +168,17 @@ public final class FindReplacementsInteractor implements FindReplacementsInputBo
       meetings.add(new Meeting(meeting.day(), meeting.start(), meeting.end()));
     }
     Set<String> clashes = new LinkedHashSet<>();
+    Set<String> possible = new LinkedHashSet<>();
     for (SectionOverlapResult.Conflict conflict : result.conflicts()) {
-      clashes.add(conflict.existingCourseCode() + " " + conflict.existingSection().sectionName());
+      String name = conflict.existingCourseCode() + " " + conflict.existingSection().sectionName();
+      if (conflict.confirmed()) {
+        clashes.add(name);
+      } else {
+        possible.add(name);
+      }
     }
-    return new Option(section.name(), meetings, List.copyOf(clashes), result.incomplete());
+    possible.removeAll(clashes);
+    return new Option(section.name(), meetings, List.copyOf(clashes), List.copyOf(possible),
+        result.incomplete());
   }
 }

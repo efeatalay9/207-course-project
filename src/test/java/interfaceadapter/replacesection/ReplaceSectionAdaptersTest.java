@@ -84,6 +84,27 @@ class ReplaceSectionAdaptersTest {
   }
 
   @Test
+  void uncertainOptionsSayMayOverlapAndNoConfirmedFit() {
+    Meeting monday = new Meeting(DayOfWeek.MONDAY, LocalTime.of(10, 0), LocalTime.of(11, 0));
+    presenter.presentOptions(new FindReplacementsResponse("csc207", "CSC207H1", "TUT0101", List.of(
+        new Option("TUT0102", List.of(monday), List.of(), List.of("MAT137Y1 LEC0101"), false),
+        new Option("TUT0104", List.of(monday), List.of("ECO101H1 LEC0101"), false))));
+
+    assertEquals("No confirmed fit yet for CSC207H1 TUT0101. Some options may fit, so check "
+        + "their times.", model.state().heading());
+    assertEquals(List.of(
+        new OptionItem("TUT0102", "TUT0102 · Mon 10:00–11:00 · may overlap with MAT137Y1 LEC0101",
+            false),
+        new OptionItem("TUT0104", "TUT0104 · Mon 10:00–11:00 · clashes with ECO101H1 LEC0101",
+            false)), model.state().options());
+
+    presenter.presentOptions(new FindReplacementsResponse("csc207", "CSC207H1", "TUT0101", List.of(
+        new Option("TUT0105", List.of(), List.of(), true))));
+    assertEquals("No confirmed fit yet for CSC207H1 TUT0101. Some options may fit, so check "
+        + "their times.", model.state().heading());
+  }
+
+  @Test
   void problemsClearTheOptions() {
     presenter.presentNotSelected("");
     assertEquals(new ReplaceSectionViewModel.State(
