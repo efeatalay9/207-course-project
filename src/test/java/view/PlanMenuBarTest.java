@@ -25,6 +25,7 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import usecase.openplan.OpenPlanInteractor;
+import usecase.plan.CatalogueScopeLookup;
 import usecase.replacesection.ApplyReplacementInteractor;
 import usecase.replacesection.FindReplacementsInteractor;
 import usecase.saveplan.SavePlanInteractor;
@@ -42,9 +43,10 @@ class PlanMenuBarTest {
       AtomicInteger refreshes = new AtomicInteger();
       PlanMenuBar menu = new PlanMenuBar(
           new SavePlanController(new SavePlanInteractor(timetable, files,
+              id -> Optional.empty(), CatalogueScopeLookup.none(),
               new SavePlanPresenter(model), Clock.systemUTC())),
           new OpenPlanController(new OpenPlanInteractor(timetable, files,
-              new OpenPlanPresenter(model, ZoneOffset.UTC))),
+              saved -> Optional.empty(), new OpenPlanPresenter(model, ZoneOffset.UTC))),
           refreshes::incrementAndGet);
 
       timetable.addSection("csc207-fall", "LEC0101");
@@ -79,16 +81,16 @@ class PlanMenuBarTest {
       AtomicInteger refreshes = new AtomicInteger();
       PlanMenuBar menu = new PlanMenuBar(
           new SavePlanController(new SavePlanInteractor(timetable, files,
+              id -> Optional.empty(), CatalogueScopeLookup.none(),
               new SavePlanPresenter(model), Clock.systemUTC())),
           new OpenPlanController(new OpenPlanInteractor(timetable, files,
-              new OpenPlanPresenter(model, ZoneOffset.UTC))),
+              saved -> Optional.empty(), new OpenPlanPresenter(model, ZoneOffset.UTC))),
           refreshes::incrementAndGet);
       ReplaceSectionViewModel options = new ReplaceSectionViewModel();
       ReplaceSectionController replace = new ReplaceSectionController(
           new FindReplacementsInteractor(timetable, id -> Optional.empty(), (c, s) -> List.of(),
               new FindReplacementsPresenter(options)),
-          new ApplyReplacementInteractor(timetable, new ApplyReplacementPresenter(model),
-              Clock.systemUTC()));
+          new ApplyReplacementInteractor(timetable, new ApplyReplacementPresenter(model)));
 
       menu.addReplaceSection(replace, options, model);
       menu.undoReplace(replace);

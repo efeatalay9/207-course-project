@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import domain.CourseOffering;
+import domain.LinkedSection;
 import domain.MeetingTime;
 import domain.Section;
 import domain.SelectedSection;
@@ -50,8 +51,27 @@ class FindReplacementsInteractorTest {
   private static final CourseOffering MAT137 = new CourseOffering("mat137", "MAT137Y1",
       "Calculus", "St. George", List.of("20269"), "Y", StatusFlag.NO, List.of(
           section("LEC0101", StatusFlag.NO, weekly(DayOfWeek.MONDAY, 10, 11))));
+  // UC-13 acceptance fixture: TUT0101 (linked to LEC0101) fills up. TUT0201 fits but is linked
+  // only to LEC0201. TUT0102 fits and is linked to LEC0101, so it is the only legal option.
+  private static final CourseOffering CSC148 = new CourseOffering("csc148", "CSC148H1",
+      "Intro to CS", "St. George", List.of("20269"), "F", StatusFlag.NO, List.of(
+          linked("LEC0101", weekly(DayOfWeek.MONDAY, 9, 10)),
+          linked("LEC0201", weekly(DayOfWeek.MONDAY, 13, 14)),
+          linked("TUT0101", weekly(DayOfWeek.TUESDAY, 9, 10), "LEC0101"),
+          linked("TUT0102", weekly(DayOfWeek.WEDNESDAY, 9, 10), "LEC0101"),
+          linked("TUT0201", weekly(DayOfWeek.THURSDAY, 9, 10), "LEC0201"),
+          linked("TUT0301", weekly(DayOfWeek.FRIDAY, 9, 10), "LEC0101", "LEC0201")));
   private static final Map<String, CourseOffering> CATALOGUE =
-      Map.of("csc207", CSC207, "mat137", MAT137);
+      Map.of("csc207", CSC207, "mat137", MAT137, "csc148", CSC148);
+
+  private static Section linked(String name, MeetingTime meeting, String... lectures) {
+    List<LinkedSection> links = new ArrayList<>();
+    for (String lecture : lectures) {
+      links.add(new LinkedSection(lecture.substring(0, 3), lecture.substring(3)));
+    }
+    return new Section(name, name.substring(0, 3), StatusFlag.NO, StatusFlag.NO,
+        List.of(meeting), links);
+  }
 
   private final OfferingLookup lookup = id -> Optional.ofNullable(CATALOGUE.get(id));
   private final Timetable timetable = new Timetable();
@@ -130,6 +150,37 @@ class FindReplacementsInteractorTest {
     // A missing result is treated as unknown rather than as a fit.
     FindReplacementsResponse response = (FindReplacementsResponse) events.get(0);
     assertTrue(response.options().stream().noneMatch(Option::fits));
+  }
+
+  @Test
+  void onlyTutorialsLinkedToTheKeptLectureAreSuggested() {
+    timetable.addSection("csc148", "LEC0101");
+    timetable.addSection("csc148", "TUT0101");
+
+    new FindReplacementsInteractor(timetable, lookup, new SectionOverlapChecker(lookup), output)
+        .execute(new FindReplacementsRequest("csc148", "TUT0101"));
+
+    FindReplacementsResponse response = (FindReplacementsResponse) events.get(0);
+    assertEquals(List.of("TUT0102", "TUT0301"),
+        response.options().stream().map(Option::sectionName).toList(),
+        "TUT0201 fits in time but belongs to LEC0201");
+  }
+
+  @Test
+  void replacementLectureMustBeLinkedToTheKeptTutorial() {
+    timetable.addSection("csc148", "LEC0201");
+    timetable.addSection("csc148", "TUT0301");
+    FindReplacementsInteractor interactor =
+        new FindReplacementsInteractor(timetable, lookup, (c, s) -> List.of(), output);
+
+    interactor.execute(new FindReplacementsRequest("csc148", "LEC0201"));
+    timetable.removeSection("csc148", "TUT0301");
+    timetable.addSection("csc148", "TUT0201");
+    interactor.execute(new FindReplacementsRequest("csc148", "LEC0201"));
+
+    assertEquals(List.of("LEC0101"), ((FindReplacementsResponse) events.get(0)).options()
+        .stream().map(Option::sectionName).toList());
+    assertEquals("none CSC148H1 LEC0201", events.get(1), "TUT0201 only goes with LEC0201");
   }
 
   @Test

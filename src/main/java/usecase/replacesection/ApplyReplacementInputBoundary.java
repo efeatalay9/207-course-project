@@ -9,6 +9,6 @@ public interface ApplyReplacementInputBoundary {
    */
   void execute(ApplyReplacementRequest request);
 
-  /** Restores the timetable exactly as it was before the last replacement. */
+  /** Reverses the last replacement only, keeping any other changes made since then. */
   void undo();
 }

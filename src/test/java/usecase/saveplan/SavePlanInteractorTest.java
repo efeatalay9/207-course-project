@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import domain.CourseOffering;
+import domain.SavedSection;
 import domain.SelectedSection;
+import domain.StatusFlag;
 import domain.Timetable;
 import java.io.IOException;
 import java.time.Clock;
@@ -12,9 +15,14 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import support.InMemoryPlanDataAccess;
+import usecase.common.CatalogAccessException;
+import usecase.common.CatalogueScope;
+import usecase.plan.CatalogueScopeLookup;
 import usecase.plan.PlanAccessException;
+import usecase.viewtimetable.OfferingLookup;
 
 class SavePlanInteractorTest {
   private static final Instant NOW = Instant.parse("2026-11-24T23:00:00Z");
@@ -44,8 +52,14 @@ class SavePlanInteractorTest {
       events.add("failed " + location + ": " + reason);
     }
   };
+  private static final CourseOffering CSC207 = new CourseOffering("csc207-fall", "CSC207H1",
+      "Software Design", "St. George", List.of("20269"), "F", StatusFlag.NO, List.of());
+  private final OfferingLookup offerings =
+      id -> id.equals(CSC207.id()) ? Optional.of(CSC207) : Optional.empty();
+  private final CatalogueScopeLookup scopes = id -> id.equals(CSC207.id())
+      ? Optional.of(new CatalogueScope("20269", "ARTSC")) : Optional.empty();
   private final SavePlanInteractor interactor =
-      new SavePlanInteractor(timetable, plans, output, clock);
+      new SavePlanInteractor(timetable, plans, offerings, scopes, output, clock);
 
   @Test
   void savesTheSelectedSectionsWithTheCurrentTime() {
@@ -58,6 +72,34 @@ class SavePlanInteractorTest {
     assertEquals(List.of(new SelectedSection("csc207-fall", "LEC0101"),
         new SelectedSection("csc207-fall", "TUT0201")), plans.get("plans/fall.json").selections());
     assertEquals(NOW, plans.get("plans/fall.json").savedAt());
+  }
+
+  @Test
+  void savesCourseDetailsAndCatalogueScopeForEachSection() {
+    timetable.addSection("csc207-fall", "TUT0101");
+    timetable.addSection("gone-offering", "LEC0101");
+
+    interactor.execute(new SavePlanRequest("plans/fall.json"));
+
+    assertEquals(List.of(
+        new SavedSection(new SelectedSection("csc207-fall", "TUT0101"), "CSC207H1",
+            "Software Design", "F", "20269", "ARTSC"),
+        SavedSection.of(new SelectedSection("gone-offering", "LEC0101"))),
+        plans.get("plans/fall.json").sections());
+  }
+
+  @Test
+  void catalogueFailureStillSavesTheSectionWithoutDetails() {
+    timetable.addSection("csc207-fall", "LEC0101");
+    OfferingLookup broken = id -> {
+      throw new CatalogAccessException("offline", null);
+    };
+    new SavePlanInteractor(timetable, plans, broken, CatalogueScopeLookup.none(), output, clock)
+        .execute(new SavePlanRequest("plans/offline.json"));
+
+    assertEquals(List.of("saved plans/offline.json 1 2026-11-24T23:00:00Z"), events);
+    assertEquals(List.of(SavedSection.of(new SelectedSection("csc207-fall", "LEC0101"))),
+        plans.get("plans/offline.json").sections());
   }
 
   @Test
@@ -94,12 +136,16 @@ class SavePlanInteractorTest {
   @Test
   void requiresItsCollaborators() {
     assertThrows(NullPointerException.class,
-        () -> new SavePlanInteractor(null, plans, output, clock));
+        () -> new SavePlanInteractor(null, plans, offerings, scopes, output, clock));
     assertThrows(NullPointerException.class,
-        () -> new SavePlanInteractor(timetable, null, output, clock));
+        () -> new SavePlanInteractor(timetable, null, offerings, scopes, output, clock));
     assertThrows(NullPointerException.class,
-        () -> new SavePlanInteractor(timetable, plans, null, clock));
+        () -> new SavePlanInteractor(timetable, plans, null, scopes, output, clock));
     assertThrows(NullPointerException.class,
-        () -> new SavePlanInteractor(timetable, plans, output, null));
+        () -> new SavePlanInteractor(timetable, plans, offerings, null, output, clock));
+    assertThrows(NullPointerException.class,
+        () -> new SavePlanInteractor(timetable, plans, offerings, scopes, null, clock));
+    assertThrows(NullPointerException.class,
+        () -> new SavePlanInteractor(timetable, plans, offerings, scopes, output, null));
   }
 }

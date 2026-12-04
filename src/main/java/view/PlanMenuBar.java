@@ -88,7 +88,7 @@ public final class PlanMenuBar extends JMenuBar {
     findItem.setToolTipText("A section filled up? See other sections of that course that fit");
     findItem.addActionListener(event -> showReplaceDialog(controller, options, timetable));
     JMenuItem undoItem = new JMenuItem("Undo Replace");
-    undoItem.setToolTipText("Put back the timetable from before the last replacement");
+    undoItem.setToolTipText("Put the original section back and keep your other changes");
     undoItem.addActionListener(event -> undoReplace(controller));
     menu.addSeparator();
     menu.add(findItem);

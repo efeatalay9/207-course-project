@@ -1,35 +1,30 @@
 package usecase.replacesection;
 
-import domain.SavedPlan;
 import domain.Timetable;
-import java.time.Clock;
 import java.util.Objects;
 
 /**
- * Swaps a full section for a replacement and keeps a backup so the swap can be undone.
+ * Swaps a full section for a replacement and remembers the swap so it can be undone.
  *
- * <p>This is the caretaker in the Memento pattern: before changing the {@link Timetable} (the
- * originator) it stores a {@link SavedPlan} snapshot (the memento), and {@link #undo()} hands the
- * snapshot back without knowing anything about the timetable's internals.
+ * <p>Undo reverses only the swap: it removes the replacement and puts the original section back,
+ * so courses added or removed after the swap are kept. If the replacement was removed or the
+ * original section was added back in the meantime, there is nothing safe to reverse, so undo
+ * changes nothing and says why.
  */
 public final class ApplyReplacementInteractor implements ApplyReplacementInputBoundary {
   private final Timetable timetable;
   private final ApplyReplacementOutputBoundary output;
-  private final Clock clock;
-  private SavedPlan backup;
+  private ApplyReplacementRequest lastSwap;
 
   /**
    * Creates the interactor.
    *
    * @param timetable the active timetable
    * @param output where the outcome is sent
-   * @param clock supplies the backup time
    */
-  public ApplyReplacementInteractor(
-      Timetable timetable, ApplyReplacementOutputBoundary output, Clock clock) {
+  public ApplyReplacementInteractor(Timetable timetable, ApplyReplacementOutputBoundary output) {
     this.timetable = Objects.requireNonNull(timetable, "timetable");
     this.output = Objects.requireNonNull(output, "output");
-    this.clock = Objects.requireNonNull(clock, "clock");
   }
 
   @Override
@@ -48,22 +43,29 @@ public final class ApplyReplacementInteractor implements ApplyReplacementInputBo
       return;
     }
 
-    backup = SavedPlan.capture(timetable, clock.instant());
     timetable.removeSection(request.offeringId(), request.oldSection());
     timetable.addSection(request.offeringId(), request.newSection());
+    lastSwap = request;
     output.presentReplaced(request.oldSection(), request.newSection());
   }
 
   @Override
   public void undo() {
-    if (backup == null) {
+    if (lastSwap == null) {
       output.presentNothingToUndo();
       return;
     }
-    backup.restoreInto(timetable);
-    int count = backup.selections().size();
-    backup = null;
-    output.presentUndone(count);
+    ApplyReplacementRequest swap = lastSwap;
+    lastSwap = null;
+    if (!timetable.contains(swap.offeringId(), swap.newSection())
+        || timetable.contains(swap.offeringId(), swap.oldSection())) {
+      output.presentUndoUnavailable(swap.newSection() + " was removed or "
+          + swap.oldSection() + " was added back after the replacement.");
+      return;
+    }
+    timetable.removeSection(swap.offeringId(), swap.newSection());
+    timetable.addSection(swap.offeringId(), swap.oldSection());
+    output.presentUndone(swap.oldSection(), swap.newSection());
   }
 
   private static boolean isBlank(String value) {

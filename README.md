@@ -53,15 +53,27 @@ This is a time warning, not a complete **Fits My Timetable** result. Required
 lecture/tutorial/practical combinations are not yet validated. See the
 [separate component-completeness design](docs/architecture.md#required-components-and-view-updates-planned).
 
-### 5. Save, reopen, and repair my timetable (Leon) — Implemented
+### 5. Save and reopen my timetable (Leon) — In progress
 
-As a student, I want to save my timetable, open it again later, and quickly
-replace a section that fills up, so I can keep my plan working until I enrol.
+As a student, I want to save my timetable and reopen it after closing the app
+so I can continue planning without rebuilding my schedule.
 
 https://github.com/efeatalay9/207-course-project/issues/14
 
-Use **Plan → Save Plan...** to save the selected sections to a versioned
-JSON file. Use **Plan → Open Plan...** to open a saved file.
+Use **Plan → Save Plan...** to write the selected sections to a small versioned
+JSON file, and **Plan → Open Plan...** to load them again after a restart. The
+file also keeps each section's course code, title, term, and section label, so a
+section that is no longer in the catalogue is still named clearly.
+
+If a section fills up, **Plan → Find Replacement...** lists the other sections of
+that course and type that are linked to the lecture you are keeping, with the ones
+that fit around the rest of the timetable first. **Replace** swaps one in.
+**Plan → Undo Replace** swaps the original section back and keeps any other
+changes made after the swap. Undo is turned off if the swapped-in section was
+removed or replaced since then.
+
+Current scope: only the selected sections are saved. Settings, locks, and time
+blocks from the wider UC-12 plan are future work.
 
 ### 6. Find courses that fit my timetable (Matthew) - In progress
 
@@ -105,7 +117,8 @@ https://github.com/efeatalay9/207-course-project/issues/10
   - [UC-04 — Review the timetable and remove a section](docs/project-plan.md#uc-04-review-the-timetable-and-remove-a-section), for conflict display on the grid.
   - [PR #17 — Overlap warnings](https://github.com/efeatalay9/207-course-project/pull/17), for the implemented warning behavior.
 - **Story 5 — Save and reopen my timetable**
-  - **Save a plan** and **Open a plan** are both covered by [UC-12 — Save and open a plan](docs/project-plan.md#uc-12-save-and-open-a-plan) and [UC-13 — Replace a section that filled up](docs/project-plan.md#uc-13-replace-a-section-that-filled-up)
+  - **Save a plan** and **Open a plan** are both covered by [UC-12 — Save and open a plan](docs/project-plan.md#uc-12-save-and-open-a-plan).
+  - **Replace a full section** is covered by [UC-13 — Replace a section that filled up](docs/project-plan.md#uc-13-replace-a-section-that-filled-up).
 - **Story 6 — Find courses that fit my timetable**
   - [UC-05 — Find courses that fit my timetable](docs/project-plan.md#uc-05-find-courses-that-fit-my-timetable)
 - **Story 7 — Check prerequisites against my completed courses**

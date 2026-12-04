@@ -29,9 +29,15 @@ public final class ApplyReplacementPresenter implements ApplyReplacementOutputBo
   }
 
   @Override
-  public void presentUndone(int sectionCount) {
-    viewModel.setStatus("Restored your timetable from before the replacement ("
-        + sectionCount + (sectionCount == 1 ? " section)." : " sections)."));
+  public void presentUndone(String restoredSection, String removedSection) {
+    viewModel.setStatus("Put " + restoredSection + " back in place of " + removedSection
+        + ". Your other changes are kept.");
+  }
+
+  @Override
+  public void presentUndoUnavailable(String reason) {
+    viewModel.setStatus("Cannot undo the replacement: " + reason
+        + " Your timetable is unchanged.");
   }
 
   @Override

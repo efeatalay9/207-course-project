@@ -15,7 +15,6 @@ import interfaceadapter.replacesection.ReplaceSectionController;
 import interfaceadapter.replacesection.ReplaceSectionViewModel;
 import interfaceadapter.viewtimetable.TimetableViewModel;
 import interfaceadapter.viewtimetable.ViewTimetablePresenter;
-import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
@@ -67,8 +66,7 @@ class ReplaceSectionPanelTest {
       ReplaceSectionController controller = new ReplaceSectionController(
           new FindReplacementsInteractor(timetable, lookup, checker,
               new FindReplacementsPresenter(model)),
-          new ApplyReplacementInteractor(timetable, new ApplyReplacementPresenter(timetableModel),
-              Clock.systemUTC()));
+          new ApplyReplacementInteractor(timetable, new ApplyReplacementPresenter(timetableModel)));
       AtomicInteger replaced = new AtomicInteger();
       ReplaceSectionPanel panel =
           new ReplaceSectionPanel(controller, model, timetableModel, replaced::incrementAndGet);
@@ -99,7 +97,7 @@ class ReplaceSectionPanelTest {
           new FindReplacementsInteractor(timetable, id -> Optional.empty(),
               (c, s) -> List.of(), new FindReplacementsPresenter(model)),
           new ApplyReplacementInteractor(timetable,
-              new ApplyReplacementPresenter(new TimetableViewModel()), Clock.systemUTC()));
+              new ApplyReplacementPresenter(new TimetableViewModel())));
       ReplaceSectionPanel panel =
           new ReplaceSectionPanel(controller, model, new TimetableViewModel(), () -> {});
 

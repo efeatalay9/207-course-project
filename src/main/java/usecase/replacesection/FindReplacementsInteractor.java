@@ -1,6 +1,7 @@
 package usecase.replacesection;
 
 import domain.CourseOffering;
+import domain.LinkedSection;
 import domain.MeetingTime;
 import domain.Section;
 import domain.SelectedSection;
@@ -24,6 +25,10 @@ import usecase.viewtimetable.OfferingLookup;
 
 /**
  * Lists the other sections of the same course and type that could replace one that filled up.
+ *
+ * <p>A candidate must also agree with the published links of the student's other sections in the
+ * same offering, so a tutorial linked only to LEC0201 is not offered to a student keeping LEC0101.
+ * Sections with no published links of that type are treated as compatible.
  *
  * <p>Clash detection is delegated to the team's {@link SectionOverlapCheck}, so this interactor
  * only decides which sections are candidates and how to rank them. It never changes the
@@ -108,18 +113,52 @@ public final class FindReplacementsInteractor implements FindReplacementsInputBo
     }
   }
 
-  // Same teaching method (a tutorial for a tutorial), not cancelled, and not already selected.
+  // Same teaching method (a tutorial for a tutorial), not cancelled, not already selected, and
+  // linked to the sections the student keeps in this offering.
   private List<Section> candidates(CourseOffering offering, Section full) {
+    List<Section> kept = new ArrayList<>();
+    for (SelectedSection selection : timetable.selections()) {
+      if (selection.offeringId().equals(offering.id())
+          && !selection.sectionName().equals(full.name())) {
+        offering.findSection(selection.sectionName()).ifPresent(kept::add);
+      }
+    }
     List<Section> result = new ArrayList<>();
     for (Section section : offering.sections()) {
       if (section.teachingMethod().equals(full.teachingMethod())
           && !section.name().equals(full.name())
           && section.cancelled() != StatusFlag.YES
-          && !timetable.contains(offering.id(), section.name())) {
+          && !timetable.contains(offering.id(), section.name())
+          && compatibleWithAll(section, kept)) {
         result.add(section);
       }
     }
     return result;
+  }
+
+  private static boolean compatibleWithAll(Section candidate, List<Section> kept) {
+    for (Section other : kept) {
+      if (!other.teachingMethod().equals(candidate.teachingMethod())
+          && (!allows(candidate, other) || !allows(other, candidate))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // True when the section lists no links of the other's type, or lists the other one.
+  // A link such as LEC + 0101 names the section LEC0101.
+  private static boolean allows(Section section, Section other) {
+    boolean hasLinksOfThatType = false;
+    for (LinkedSection link : section.linkedSections()) {
+      if (link.teachingMethod().equals(other.teachingMethod())) {
+        hasLinksOfThatType = true;
+        if (other.name().equals(link.teachingMethod() + link.sectionNumber())) {
+          return true;
+        }
+      }
+    }
+    return !hasLinksOfThatType;
   }
 
   private static Option option(Section section, SectionOverlapResult result) {

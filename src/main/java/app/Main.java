@@ -5,7 +5,9 @@ import dataaccess.catalog.InMemoryCourseCatalog;
 import dataaccess.catalog.InMemoryOfferingLookup;
 import dataaccess.catalog.JsonCatalogLoader;
 import dataaccess.catalog.TtbCourseCatalog;
+import dataaccess.plan.CatalogueOfferingSource;
 import dataaccess.plan.JsonPlanFileDataAccess;
+import dataaccess.plan.ScopeRecordingCourseCatalog;
 import domain.CourseOffering;
 import domain.Timetable;
 import interfaceadapter.addsection.AddSectionController;
@@ -207,8 +209,10 @@ public final class Main {
     SuggestCourseCodesViewModel suggestionsModel = new SuggestCourseCodesViewModel();
     SuggestCourseCodesPresenter suggestionsPresenter =
         new SuggestCourseCodesPresenter(suggestionsModel);
+    // Remembers which term and division found each offering, so saved plans can reload them.
+    ScopeRecordingCourseCatalog recordingCatalog = new ScopeRecordingCourseCatalog(catalog);
     SearchApplication application =
-        SearchApplication.connect(catalog, index, presenter, suggestionsPresenter);
+        SearchApplication.connect(recordingCatalog, index, presenter, suggestionsPresenter);
     SearchCoursesController controller = new SearchCoursesController(application.search());
     if (console) {
       new ConsoleSearchView(controller, viewModel, input, output).run();
@@ -236,13 +240,14 @@ public final class Main {
     PlanDataAccess planFiles = new JsonPlanFileDataAccess();
     SavePlanController savePlan =
         new SavePlanController(
-            new SavePlanInteractor(
-                timetable, planFiles, new SavePlanPresenter(timetableModel), Clock.systemUTC()));
+            new SavePlanInteractor(timetable, planFiles, offeringLookup, recordingCatalog,
+                new SavePlanPresenter(timetableModel), Clock.systemUTC()));
     OpenPlanController openPlan =
         new OpenPlanController(
             new OpenPlanInteractor(
                 timetable,
                 planFiles,
+                new CatalogueOfferingSource(offeringLookup, recordingCatalog),
                 new OpenPlanPresenter(timetableModel, ZoneId.systemDefault())));
     ReplaceSectionViewModel replaceModel = new ReplaceSectionViewModel();
     ReplaceSectionController replaceSection =
@@ -253,7 +258,7 @@ public final class Main {
                 overlapCheck,
                 new FindReplacementsPresenter(replaceModel)),
             new ApplyReplacementInteractor(
-                timetable, new ApplyReplacementPresenter(timetableModel), Clock.systemUTC()));
+                timetable, new ApplyReplacementPresenter(timetableModel)));
     SwingUtilities.invokeLater(() -> {
       WeeklyTimetablePanel timetablePanel =
           new WeeklyTimetablePanel(viewTimetable, remove, timetableModel);
@@ -287,7 +292,7 @@ public final class Main {
       }
 
       desktopView.show();
-      PlanMenuBar planMenu = new PlanMenuBar(savePlan, openPlan, timetablePanel::refresh);
+      PlanMenuBar planMenu = new PlanMenuBar(savePlan, openPlan, timetablePanel::selectionsReplaced);
       planMenu.addReplaceSection(replaceSection, replaceModel, timetableModel);
       planMenu.attachTo(timetablePanel);
       output.println("Desktop search window opened.");

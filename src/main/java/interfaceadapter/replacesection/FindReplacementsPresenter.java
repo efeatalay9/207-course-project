@@ -57,7 +57,7 @@ public final class FindReplacementsPresenter implements FindReplacementsOutputBo
   @Override
   public void presentNoAlternatives(String courseCode, String sectionName) {
     String course = courseCode.isEmpty() ? sectionName : courseCode + " " + sectionName;
-    empty("There is no other open section to replace " + course + ".");
+    empty("There is no other open, linked section to replace " + course + ".");
   }
 
   @Override

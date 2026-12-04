@@ -91,10 +91,11 @@ class ReplaceSectionAdaptersTest {
     presenter.presentNotSelected("TUT0101");
     assertEquals("TUT0101 is not in your timetable.", model.state().heading());
     presenter.presentNoAlternatives("CSC207H1", "TUT0101");
-    assertEquals("There is no other open section to replace CSC207H1 TUT0101.",
+    assertEquals("There is no other open, linked section to replace CSC207H1 TUT0101.",
         model.state().heading());
     presenter.presentNoAlternatives("", "LEC0101");
-    assertEquals("There is no other open section to replace LEC0101.", model.state().heading());
+    assertEquals("There is no other open, linked section to replace LEC0101.",
+        model.state().heading());
     presenter.presentFailure("Timetable Builder is unavailable.");
     assertEquals("Could not look for replacements. Timetable Builder is unavailable.",
         model.state().heading());
@@ -112,12 +113,13 @@ class ReplaceSectionAdaptersTest {
     apply.presentInvalid("TUT0999 is no longer in your timetable.");
     assertEquals("TUT0999 is no longer in your timetable. Your timetable is unchanged.",
         timetable.status());
-    apply.presentUndone(3);
-    assertEquals("Restored your timetable from before the replacement (3 sections).",
+    apply.presentUndone("TUT0101", "TUT0103");
+    assertEquals("Put TUT0101 back in place of TUT0103. Your other changes are kept.",
         timetable.status());
-    apply.presentUndone(1);
-    assertEquals("Restored your timetable from before the replacement (1 section).",
-        timetable.status());
+    apply.presentUndoUnavailable("TUT0103 was removed or TUT0101 was added back after the"
+        + " replacement.");
+    assertEquals("Cannot undo the replacement: TUT0103 was removed or TUT0101 was added back"
+        + " after the replacement. Your timetable is unchanged.", timetable.status());
     apply.presentNothingToUndo();
     assertEquals("There is no replacement to undo.", timetable.status());
   }

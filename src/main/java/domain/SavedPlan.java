@@ -1,42 +1,63 @@
 package domain;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
  * An immutable snapshot of the sections chosen in a timetable, used to save and reopen a plan.
  *
- * <p>The snapshot only keeps stable identifiers (offering ID and section name), so a saved plan
- * still makes sense after the app restarts and the catalogue is loaded again. Restoring a
- * snapshot replaces every selection in the target timetable.
+ * <p>Each section is kept by its stable identifiers (offering ID and section name). Since version
+ * 2 a plan also keeps each section's course code, title, term, and live catalogue session and
+ * division (see {@link SavedSection}), so the app can fetch the offering again after a restart and
+ * can still name a section that is no longer in the catalogue. Version 1 plans have only the
+ * identifiers and can still be opened. Restoring a snapshot replaces every selection in the target
+ * timetable.
  */
 public final class SavedPlan {
-  /** The plan format version this build writes and knows how to open. */
-  public static final int CURRENT_VERSION = 1;
+  /** The plan format version this build writes. Every version from 1 to this one can be opened. */
+  public static final int CURRENT_VERSION = 2;
 
   private final int version;
   private final Instant savedAt;
-  private final List<SelectedSection> selections;
+  private final List<SavedSection> sections;
 
   /**
    * Creates a snapshot.
    *
    * @param version the plan format version, at least 1
    * @param savedAt when the plan was saved
-   * @param selections the chosen sections in display order
+   * @param sections the chosen sections with their saved details, in display order
    */
-  public SavedPlan(int version, Instant savedAt, List<SelectedSection> selections) {
+  public SavedPlan(int version, Instant savedAt, List<SavedSection> sections) {
     if (version < 1) {
       throw new IllegalArgumentException("Plan version must be at least 1.");
     }
     this.version = version;
     this.savedAt = Objects.requireNonNull(savedAt, "savedAt");
-    this.selections = List.copyOf(Objects.requireNonNull(selections, "selections"));
+    this.sections = List.copyOf(Objects.requireNonNull(sections, "sections"));
   }
 
   /**
-   * Takes a snapshot of a timetable's current selections in the current format.
+   * Creates a snapshot whose sections have no saved details.
+   *
+   * @param version the plan format version, at least 1
+   * @param savedAt when the plan was saved
+   * @param selections the chosen sections in display order
+   * @return the snapshot
+   */
+  public static SavedPlan of(int version, Instant savedAt, List<SelectedSection> selections) {
+    Objects.requireNonNull(selections, "selections");
+    List<SavedSection> sections = new ArrayList<>();
+    for (SelectedSection selection : selections) {
+      sections.add(SavedSection.of(selection));
+    }
+    return new SavedPlan(version, savedAt, sections);
+  }
+
+  /**
+   * Takes a snapshot of a timetable's current selections in the current format, without details.
    *
    * @param timetable the timetable to copy
    * @param savedAt when the snapshot is taken
@@ -44,7 +65,7 @@ public final class SavedPlan {
    */
   public static SavedPlan capture(Timetable timetable, Instant savedAt) {
     Objects.requireNonNull(timetable, "timetable");
-    return new SavedPlan(CURRENT_VERSION, savedAt, timetable.selections());
+    return of(CURRENT_VERSION, savedAt, timetable.selections());
   }
 
   /**
@@ -57,18 +78,18 @@ public final class SavedPlan {
     for (SelectedSection current : timetable.selections()) {
       timetable.removeSection(current.offeringId(), current.sectionName());
     }
-    for (SelectedSection saved : selections) {
-      timetable.addSection(saved.offeringId(), saved.sectionName());
+    for (SavedSection saved : sections) {
+      timetable.addSection(saved.selection().offeringId(), saved.selection().sectionName());
     }
   }
 
   /**
    * Reports whether this build can open the snapshot.
    *
-   * @return true when the version matches {@link #CURRENT_VERSION}
+   * @return true when the version is between 1 and {@link #CURRENT_VERSION}
    */
   public boolean isSupported() {
-    return version == CURRENT_VERSION;
+    return version <= CURRENT_VERSION;
   }
 
   /**
@@ -77,7 +98,7 @@ public final class SavedPlan {
    * @return true when nothing was selected
    */
   public boolean isEmpty() {
-    return selections.isEmpty();
+    return sections.isEmpty();
   }
 
   /**
@@ -99,11 +120,24 @@ public final class SavedPlan {
   }
 
   /**
-   * Returns the saved sections.
+   * Returns the saved sections with their details.
+   *
+   * @return a read-only list in display order
+   */
+  public List<SavedSection> sections() {
+    return sections;
+  }
+
+  /**
+   * Returns only the identities of the saved sections.
    *
    * @return a read-only list in display order
    */
   public List<SelectedSection> selections() {
-    return selections;
+    List<SelectedSection> result = new ArrayList<>();
+    for (SavedSection section : sections) {
+      result.add(section.selection());
+    }
+    return List.copyOf(result);
   }
 }
