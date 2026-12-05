@@ -127,27 +127,53 @@ public final class CheckWalkingTimeInteractor implements CheckWalkingTimeInputBo
   // Pairs each class with the next class that starts after it ends; overlaps are skipped.
   private List<Walk> walksOn(DayOfWeek day, List<PlacedMeeting> ordered) {
     List<Walk> walks = new ArrayList<>();
-    PlacedMeeting previous = null;
+    // Classes the student might be leaving. More than one means the starting point depends on
+    // the week, because overlapping classes that do not both meet weekly may not meet together.
+    List<PlacedMeeting> starts = new ArrayList<>();
     for (PlacedMeeting next : ordered) {
-      if (previous == null) {
-        previous = next;
-      } else if (MeetingOverlap.compare(previous.meeting(), next.meeting())
-          != MeetingOverlap.Kind.NONE) {
-        if (next.meeting().end().isAfter(previous.meeting().end())) {
-          previous = next;
-        }
+      if (overlapsAny(starts, next)) {
+        addOverlapping(starts, next);
       } else {
-        walks.add(walk(day, previous, next));
-        previous = next;
+        boolean dependsOnWeek = starts.size() > 1;
+        for (PlacedMeeting from : starts) {
+          walks.add(walk(day, from, next, dependsOnWeek));
+        }
+        starts.clear();
+        starts.add(next);
       }
     }
     return walks;
   }
 
-  private Walk walk(DayOfWeek day, PlacedMeeting from, PlacedMeeting to) {
+  private static boolean overlapsAny(List<PlacedMeeting> starts, PlacedMeeting next) {
+    for (PlacedMeeting start : starts) {
+      if (MeetingOverlap.compare(start.meeting(), next.meeting()) != MeetingOverlap.Kind.NONE) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // A confirmed clash keeps whichever class ends later; a possible one keeps both as starts.
+  private static void addOverlapping(List<PlacedMeeting> starts, PlacedMeeting next) {
+    for (int i = 0; i < starts.size(); i++) {
+      PlacedMeeting start = starts.get(i);
+      if (MeetingOverlap.compare(start.meeting(), next.meeting())
+          == MeetingOverlap.Kind.CONFIRMED) {
+        if (next.meeting().end().isAfter(start.meeting().end())) {
+          starts.set(i, next);
+        }
+        return;
+      }
+    }
+    starts.add(next);
+  }
+
+  private Walk walk(DayOfWeek day, PlacedMeeting from, PlacedMeeting to, boolean dependsOnWeek) {
     int gap = (int) Duration.between(from.meeting().end(), to.meeting().start()).toMinutes();
     int available = allowance.availableMinutes(from.meeting().end(), to.meeting().start());
-    boolean weeksUncertain = !meetsWeekly(from.meeting()) || !meetsWeekly(to.meeting());
+    boolean weeksUncertain =
+        dependsOnWeek || !meetsWeekly(from.meeting()) || !meetsWeekly(to.meeting());
     Optional<CampusBuilding> start = from.building();
     Optional<CampusBuilding> end = to.building();
 

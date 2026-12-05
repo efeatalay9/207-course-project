@@ -228,6 +228,27 @@ class CheckWalkingTimeInteractorTest {
   }
 
   @Test
+  void alternatingLabKeepsTheWalkFromTheWeeklyClass() {
+    MeetingTime lab =
+        new MeetingTime(
+            DayOfWeek.MONDAY, LocalTime.of(9, 30), LocalTime.of(10, 30), FALL, "BB 1",
+            "WEEKLY", "EVERY_OTHER_WEEK");
+    take("AAA100H1", CAMPUS, weekly(DayOfWeek.MONDAY, 9, 10, "AA 101"));
+    take("BBB100H1", CAMPUS, lab);
+    take("CCC100H1", CAMPUS, weekly(DayOfWeek.MONDAY, 11, 12, "CC 101"));
+
+    List<Walk> walks = check("").walks();
+
+    assertEquals(2, walks.size());
+    assertEquals("AAA100H1", walks.get(0).from().courseCode());
+    assertEquals("BBB100H1", walks.get(1).from().courseCode());
+    for (Walk walk : walks) {
+      assertEquals("CCC100H1", walk.to().courseCode());
+      assertTrue(walk.weeksUncertain());
+    }
+  }
+
+  @Test
   void weeklyWalkIsCertain() {
     take("AAA100H1", CAMPUS, weekly(DayOfWeek.MONDAY, 9, 10, "AA 101"));
     take("BBB100H1", CAMPUS, weekly(DayOfWeek.MONDAY, 10, 11, "BB 202"));

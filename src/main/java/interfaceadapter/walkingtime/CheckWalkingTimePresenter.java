@@ -55,7 +55,7 @@ public final class CheckWalkingTimePresenter implements CheckWalkingTimeOutputBo
   }
 
   private static Row row(Walk walk) {
-    String day = walk.day().getDisplayName(TextStyle.SHORT, Locale.CANADA);
+    String day = walk.day().getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
     String title = stop(walk.from(), true) + " to " + stop(walk.to(), false);
     String detail;
     Level level = Level.INFO;
