@@ -17,6 +17,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 
@@ -41,6 +42,9 @@ public final class WeeklyTimetablePanel extends JPanel {
   private final JButton removeButton = new JButton("Remove");
   private final JTextArea notes = new JTextArea(3, 20);
   private final JLabel status = new JLabel(" ");
+  private final JPanel centre = new JPanel(new BorderLayout());
+  private JScrollPane gridScroll;
+  private WalkingTimePanel walkingPanel;
   private boolean rendering;
   private Runnable onSelectionsChanged = () -> {};
 
@@ -62,9 +66,10 @@ public final class WeeklyTimetablePanel extends JPanel {
     setBorder(BorderFactory.createTitledBorder("My Timetable"));
 
     add(header(), BorderLayout.NORTH);
-    JScrollPane gridScroll = new JScrollPane(grid);
+    gridScroll = new JScrollPane(grid);
     gridScroll.getVerticalScrollBar().setUnitIncrement(16);
-    add(gridScroll, BorderLayout.CENTER);
+    centre.add(gridScroll, BorderLayout.CENTER);
+    add(centre, BorderLayout.CENTER);
     add(sidebar(), BorderLayout.EAST);
     status.putClientProperty("html.disable", Boolean.TRUE);
     add(status, BorderLayout.SOUTH);
@@ -88,6 +93,26 @@ public final class WeeklyTimetablePanel extends JPanel {
   public void selectionsReplaced() {
     refresh();
     onSelectionsChanged.run();
+  }
+
+  /**
+   * Shows the walking-time check under the grid. From then on, every redraw of the timetable also
+   * rechecks the walks for the session being shown.
+   *
+   * @param panel the walking-time panel to show
+   */
+  public void showWalkingTimes(WalkingTimePanel panel) {
+    walkingPanel = java.util.Objects.requireNonNull(panel);
+    walkingPanel.setMinimumSize(new Dimension(10, 70));
+    walkingPanel.setPreferredSize(new Dimension(10, 130));
+    // The student can drag the divider; extra height goes to the grid.
+    JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, gridScroll, walkingPanel);
+    split.setResizeWeight(0.8);
+    split.setBorder(null);
+    centre.removeAll();
+    centre.add(split, BorderLayout.CENTER);
+    walkingPanel.refresh(viewModel.state().selectedSession());
+    revalidate();
   }
 
   /** Redraws the timetable and the status set by the latest section action. */
@@ -208,6 +233,9 @@ public final class WeeklyTimetablePanel extends JPanel {
       status.setText(viewModel.status().isEmpty() ? " " : viewModel.status());
       // Long messages, such as a plan's missing sections, stay readable on hover.
       status.setToolTipText(viewModel.status().isEmpty() ? null : viewModel.status());
+      if (walkingPanel != null) {
+        walkingPanel.refresh(state.selectedSession());
+      }
     } finally {
       rendering = false;
     }

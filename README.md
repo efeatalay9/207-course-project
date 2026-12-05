@@ -126,12 +126,25 @@ to verify.
 
 https://github.com/efeatalay9/207-course-project/issues/12
 
-### 8. Check walking time between classes (Vincent)
+### 8. Check walking time between classes (Vincent) — Implemented
 
 As a student, I want to see the estimated walking time between consecutive
 classes so I can choose sections I can reach on time.
 
 https://github.com/efeatalay9/207-course-project/issues/13
+
+The **Walking time between classes** panel sits under the weekly grid. For each
+day, it lists every pair of back-to-back classes, the walk between their
+buildings, its distance, and how much time the student has. Walks longer than
+the time available are shown in red as **may be late**. The panel updates
+whenever a section is added, removed, replaced, or a plan is opened, and when
+the student switches session.
+
+The time available assumes classes start 10 minutes after the listed time.
+Classes in the same building need no walk. Classes on different campuses,
+online or unknown locations, and buildings with no estimate are listed but not
+checked. A walk between meetings that do not happen every week is marked
+**not every week**.
 
 ### 9. Compare generated timetables (Efe)
 
@@ -172,7 +185,7 @@ https://github.com/efeatalay9/207-course-project/issues/10
 | --- | --- | --- | --- |
 | Matthew Chen | Course search and overlap warnings | Story 6 · Find courses that fit my timetable (UC-05) | Implemented on this branch; limited rule coverage |
 | Jingyan Lin | Add a section and view its meeting times | Story 7 · Check prerequisites (UC-07) | In Progress |
-| Vincent He | View the weekly grid and remove a section | Story 8 · Check walking time (UC-08) | Planned |
+| Vincent He | View the weekly grid and remove a section | Story 8 · Check walking time (UC-08) | Implemented |
 | Efe Atalay | Live catalogue integration | Story 9 · Compare generated timetables (UC-11) | Planned |
 | Leon Ren | Saved-plan entity and data-access interface | Story 5 · Save and reopen a timetable (UC-12) | In progress |
 
@@ -241,6 +254,16 @@ Tick **This is my complete course history** if you’ve listed all your complete
 courses. The result shows the published prerequisite wording and any relevant
 notes. Requirements that depend on credit totals, GPA, or other information
 the dialog doesn’t collect may show **Needs review**.
+
+### Check walking time
+
+Run `./run.sh --offline` from the repository root. Add the Sep 2026 sections
+`CSC108H1 LEC0101` and `ECO438H1 LEC0101`. The walking panel under the grid shows
+Monday's walk from MP to OI in red: 11 min and 1,086 m, with only 10 min
+available, so the student **may be late**. Remove `ECO438H1 LEC0101` and the
+warning disappears. Walking estimates come from
+[`reference/timetable-data/walking.json`](reference/timetable-data/walking.json);
+if that file is missing, the app still runs and each walk says there is no estimate.
 
 For a deterministic overlap demo, run from the repository root:
 
