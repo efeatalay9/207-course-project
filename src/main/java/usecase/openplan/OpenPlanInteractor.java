@@ -19,10 +19,9 @@ import usecase.plan.PlanDataAccess;
  *
  * <p>The whole plan is read and checked before the timetable changes, so a broken file or an
  * unsupported version keeps the student's current plan open. Before restoring, each saved offering
- * is looked up through {@link SavedOfferingSource}, which fetches it again from the live catalogue
- * after a restart. A section the catalogue no longer has is reported as missing, and a section that
- * could not be checked (for example, offline) is reported as unchecked. Both stay in the timetable
- * with their original identifiers, and the response names them with their saved details.
+ * is looked up through {@link SavedOfferingSource}. A section that cannot be found using the saved
+ * details is reported as missing. A catalogue access failure leaves the section unchecked.
+ * Both stay in the timetable with their original identifiers and any saved labels.
  */
 public final class OpenPlanInteractor implements OpenPlanInputBoundary {
   private final Timetable timetable;

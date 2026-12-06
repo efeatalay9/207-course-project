@@ -15,7 +15,7 @@ public interface OfferingLookup {
    * Finds an offering by its unique ID.
    *
    * @param offeringId the offering ID stored in the timetable
-   * @return the offering, or empty if the catalogue no longer contains it
+   * @return the offering, or empty if it cannot be found in the currently loaded catalogue data
    * @throws CatalogAccessException if the catalogue cannot be read
    */
   Optional<CourseOffering> findById(String offeringId) throws CatalogAccessException;

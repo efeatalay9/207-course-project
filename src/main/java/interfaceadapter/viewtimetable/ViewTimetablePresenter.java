@@ -73,7 +73,7 @@ public final class ViewTimetablePresenter implements ViewTimetableOutputBoundary
       if (section.status() == SectionStatus.TIME_TBA) {
         notes.add(name(section) + " — Time TBA (not shown on the grid)");
       } else if (section.status() == SectionStatus.NOT_FOUND) {
-        notes.add(name(section) + " — no longer in the catalogue");
+        notes.add("Couldn't find " + name(section) + ". Search for the course again.");
       }
     }
 
@@ -180,7 +180,7 @@ public final class ViewTimetablePresenter implements ViewTimetableOutputBoundary
     }
     String sections = count + (count == 1 ? " section selected" : " sections selected");
     if (response.selectedSession().isEmpty()) {
-      return sections + " · none have scheduled meeting times";
+      return sections + " · no meeting times to display";
     }
     return sections + " · showing " + sessionLabel(response.selectedSession());
   }
@@ -195,7 +195,7 @@ public final class ViewTimetablePresenter implements ViewTimetableOutputBoundary
     } else if (section.status() == SectionStatus.ASYNCHRONOUS) {
       label += " · Online asynchronous";
     } else if (section.status() == SectionStatus.NOT_FOUND) {
-      label += " · unavailable";
+      label += " · section not found";
     }
     return label;
   }

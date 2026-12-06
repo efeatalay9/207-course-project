@@ -66,7 +66,7 @@ public record ViewTimetableResponse(
    * A section the student has selected, with its availability on the grid.
    *
    * @param offeringId the offering that owns the section
-   * @param courseCode the course code, or empty if the offering is no longer in the catalogue
+   * @param courseCode the course code, or empty if the offering could not be found
    * @param sectionName the section name
    * @param teachingMethod for example LEC, TUT, or PRA; empty if unknown
    * @param status whether the section has meetings, has none, or could not be found
@@ -86,7 +86,7 @@ public record ViewTimetableResponse(
     ASYNCHRONOUS,
     /** The section exists but its meeting times have not been published. */
     TIME_TBA,
-    /** The offering or section is no longer in the catalogue. */
+    /** The offering or section could not be found in the loaded catalogue data. */
     NOT_FOUND
   }
 }

@@ -11,7 +11,7 @@ import java.util.Objects;
  * @param location where the plan was read from
  * @param sectionCount how many sections are now in the timetable
  * @param savedAt when the plan was originally saved
- * @param missing sections the catalogue no longer has, with their saved details
+ * @param missing sections that could not be found, with their saved details
  * @param unchecked sections that could not be checked because the catalogue was unavailable
  */
 public record OpenPlanResponse(String location, int sectionCount, Instant savedAt,

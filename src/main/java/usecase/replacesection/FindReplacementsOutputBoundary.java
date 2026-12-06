@@ -20,7 +20,7 @@ public interface FindReplacementsOutputBoundary {
    * Called when the course has no other open section of the same type that is linked to the
    * student's other sections in that course.
    *
-   * @param courseCode the course code, or empty if the offering is no longer in the catalogue
+   * @param courseCode the course code, or empty if the offering could not be found
    * @param sectionName the section that filled up
    */
   void presentNoAlternatives(String courseCode, String sectionName);

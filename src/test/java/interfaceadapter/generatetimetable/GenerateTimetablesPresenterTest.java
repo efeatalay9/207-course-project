@@ -26,7 +26,7 @@ class GenerateTimetablesPresenterTest {
                 "MAT100 has no usable PRA choice with these component types."
                     + " Check its section links and cancellation status.",
             Status.FIXED_SECTION_MISSING,
-                "An existing timetable section is missing from the catalogue: LEC0101.",
+                "Couldn't find timetable section LEC0101. Search for the course again.",
             Status.FIXED_SECTION_CANCELLED,
                 "MAT100 LEC0101 on your timetable is cancelled."
                     + " Remove or replace it before generating.",

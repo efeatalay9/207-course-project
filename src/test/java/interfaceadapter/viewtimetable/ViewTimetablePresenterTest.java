@@ -91,10 +91,11 @@ class ViewTimetablePresenterTest {
     assertEquals(
         List.of(
             "CSC207H1 LEC0201 — Time TBA (not shown on the grid)",
-            "gone TUT0101 — no longer in the catalogue"),
+            "Couldn't find gone TUT0101. Search for the course again."),
         state.notes());
     assertEquals("CSC207H1 LEC0201 (LEC) · Time TBA", state.sections().get(0).label());
-    assertEquals("2 sections selected · none have scheduled meeting times", state.summary());
+    assertEquals("gone TUT0101 · section not found", state.sections().get(1).label());
+    assertEquals("2 sections selected · no meeting times to display", state.summary());
     assertTrue(state.blocks().isEmpty());
   }
 

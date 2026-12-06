@@ -41,8 +41,8 @@ public final class OpenPlanPresenter implements OpenPlanOutputBoundary {
         .append(PlanLabels.sections(response.sectionCount())).append(", saved ")
         .append(SAVED_AT.format(response.savedAt().atZone(zone))).append('.');
     if (!response.missing().isEmpty()) {
-      status.append(" No longer in the catalogue (saved details, not checked): ")
-          .append(labels(response.missing())).append('.');
+      status.append(" Couldn't find ").append(labels(response.missing()))
+          .append(". Your saved selections are still on your timetable.");
     }
     if (!response.unchecked().isEmpty()) {
       status.append(" Could not reach the catalogue to load ")

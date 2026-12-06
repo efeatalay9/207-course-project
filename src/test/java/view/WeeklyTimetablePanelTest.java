@@ -70,7 +70,7 @@ class WeeklyTimetablePanelTest {
           addController.addSection("missing", "LEC0101");
           panel.refresh();
           assertEquals(
-              "That section is no longer in the catalogue. Search again to refresh it.",
+              "Couldn't find this section. Search for the course again.",
               status.getText());
           assertEquals(1, model.state().blocks().size());
         });
