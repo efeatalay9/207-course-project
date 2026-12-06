@@ -10,13 +10,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
+import usecase.coursedetails.PublishedText;
 
 /** Extracts optional display fields from both the live response and snapshots of that response. */
 final class PublishedDetailsMapper {
-  private static final Pattern BREAKS = Pattern.compile("(?i)<(?:br\\s*/?|/p|/li|/div|/tr)\\s*>");
-  private static final Pattern TAGS = Pattern.compile("<[^>]+>");
-  private static final Pattern ENTITIES = Pattern.compile("&#(x[0-9a-fA-F]+|[0-9]+);");
   private static final Map<String, String> GROUPS =
       Map.ofEntries(
           Map.entry("post", "Program"),
@@ -33,12 +30,14 @@ final class PublishedDetailsMapper {
 
   private PublishedDetailsMapper() {}
 
-  static CourseDetails read(JsonObject source) {
+  static CourseDetails read(JsonObject source, JsonElement divisionalIndicators) {
     List<Field> course = new ArrayList<>();
     JsonObject info = object(source.get("cmCourseInfo"));
     add(course, "Faculty or division", name(source.get("faculty")));
     add(course, "Calendar division", value(info, "division"));
     add(course, "Department", name(source.get("department")));
+    add(course, "Associated academic unit", name(source.get("coSec")));
+
     add(course, "Description", value(info, "description"));
     add(course, "Prerequisites", value(info, "prerequisitesText"));
     add(course, "Corequisites", value(info, "corequisitesText"));
@@ -58,6 +57,15 @@ final class PublishedDetailsMapper {
     }
     add(course, "Calendar note", value(info, "note"));
     notes(course, source);
+    final String facultyCode = value(object(source.get("faculty")), "code");
+    Map<String, String> explanations = new HashMap<>();
+    for (JsonElement entry : elements(object(divisionalIndicators), facultyCode)) {
+      JsonObject indicator = object(entry);
+      String wording = value(indicator, "name");
+      if (!wording.isBlank()) {
+        explanations.put(value(indicator, "code"), wording);
+      }
+    }
     Map<String, List<Field>> sections = new HashMap<>();
     Set<String> asynchronous = new HashSet<>();
     for (JsonElement element : elements(source, "sections")) {
@@ -88,7 +96,7 @@ final class PublishedDetailsMapper {
           && modes.stream().allMatch(mode -> "ASYNC".equals(value(object(mode), "mode")))) {
         asynchronous.add(sectionName);
       }
-      availability(fields, section);
+      availability(fields, section, facultyCode, explanations);
       notes(fields, section);
       for (JsonElement item : elements(section, "enrolmentControls")) {
         JsonObject group = object(item);
@@ -109,10 +117,21 @@ final class PublishedDetailsMapper {
                 + (quantity.isEmpty() ? "" : " (listed capacity " + quantity + ")"));
       }
       for (JsonElement item : elements(section, "meetingTimes")) {
-        JsonObject building = object(object(item).get("building"));
+        JsonObject meeting = object(item);
+        JsonObject building = object(meeting.get("building"));
+        String code = value(building, "buildingCode");
+        String room = value(building, "buildingRoomNumber") + value(building, "buildingRoomSuffix");
+        if (room.isEmpty() && physicalMeeting(modes, value(meeting, "sessionCode"))) {
+          Field guidance =
+              new Field(
+                  code.isEmpty() ? "Room" : "Room in " + code, "Room not published. Check ACORN.");
+          if (!fields.contains(guidance)) {
+            fields.add(guidance);
+          }
+        }
         String url = value(building, "buildingUrl");
         if (!url.isBlank()) {
-          Field map = new Field("Building map " + value(building, "buildingCode"), url);
+          Field map = new Field("Building map " + code, url);
           if (!fields.contains(map)) {
             fields.add(map);
           }
@@ -121,6 +140,18 @@ final class PublishedDetailsMapper {
       sections.put(sectionName, fields);
     }
     return new CourseDetails(course, sections, asynchronous);
+  }
+
+  private static boolean physicalMeeting(List<JsonElement> modes, String session) {
+    return modes.stream()
+        .map(PublishedDetailsMapper::object)
+        .filter(
+            mode ->
+                session.isEmpty()
+                    || value(mode, "session").isEmpty()
+                    || value(mode, "session").equals(session))
+        .map(mode -> value(mode, "mode"))
+        .anyMatch(mode -> mode.equals("INPER") || mode.equals("HYBR"));
   }
 
   private static String delivery(String code) {
@@ -133,22 +164,33 @@ final class PublishedDetailsMapper {
     };
   }
 
-  private static void availability(List<Field> fields, JsonObject section) {
+  private static void availability(
+      List<Field> fields,
+      JsonObject section,
+      String facultyCode,
+      Map<String, String> explanations) {
     Integer current = count(section, "currentEnrolment");
     Integer maximum = count(section, "maxEnrolment");
-    boolean unlimited = "Y".equals(value(section, "openLimitInd"));
-    String spaces =
-        unlimited
-            ? "Open enrolment limit"
-            : current == null || maximum == null
-                ? "Space count not published"
-                : Math.max(0, maximum - current) + " spaces";
+    String limit = value(section, "openLimitInd");
+    String spaces;
+    if ("C".equals(limit)) {
+      spaces = "Closed to enrolment";
+    } else if ("Y".equals(value(section, "cancelInd"))) {
+      spaces = "Section cancelled";
+    } else if ("Y".equals(limit)) {
+      spaces = "Open enrolment limit";
+    } else if (current == null || maximum == null) {
+      spaces = "Space count not published";
+    } else {
+      int remaining = Math.max(0, maximum - current);
+      spaces = remaining + (remaining == 1 ? " space" : " spaces");
+    }
     add(
         fields,
         "Availability",
         spaces
             + (current == null ? "" : " · " + current + " enrolled")
-            + (maximum == null || unlimited ? "" : " · capacity " + maximum));
+            + (maximum == null ? "" : " · capacity " + maximum));
     String flag = value(section, "waitlistInd");
     String wait =
         switch (flag) {
@@ -159,18 +201,38 @@ final class PublishedDetailsMapper {
     Integer waiting = count(section, "currentWaitlist");
     add(fields, "Waitlist", wait + (waiting == null ? "" : " · " + waiting + " on the waitlist"));
     String control = value(section, "enrolmentInd");
-    String meaning =
-        switch (control) {
-          case "P", "P*" -> "Priority enrolment";
-          case "E" -> "Enrol through the department";
-          case "A" -> "Departmental approval required";
-          case "AP" -> "Approval and priority enrolment";
-          case "R", "R1", "R2", "R1*" -> "Restricted to designated student groups";
-          case "AR", "AR1", "AR2" -> "Restricted enrolment with approval";
-          case "RP", "RP*" -> "Restricted and priority enrolment";
-          default -> "";
-        };
-    add(fields, "Enrolment indicator", control + (meaning.isEmpty() ? "" : " — " + meaning));
+    if (!control.isBlank()) {
+      String meaning = explanations.getOrDefault(control, controlLabel(control, facultyCode));
+      add(fields, "Enrolment indicator", control + (meaning.isEmpty() ? "" : " — " + meaning));
+    }
+  }
+
+  // Some saved course arrays include an indicator code without the division's published text.
+  private static String controlLabel(String control, String facultyCode) {
+    return switch (control) {
+      case "P" -> "Priority enrolment";
+      case "P*" -> "Priority enrolment with group-specific allocations or waitlists";
+      case "E" ->
+          switch (facultyCode) {
+            case "FPEH", "MUSIC" -> "Enrol through the faculty registrar";
+            case "ARTSC", "ERIN" -> "Request enrolment through the department";
+            default -> "Enrolment through ACORN is unavailable; check the course instructions";
+          };
+      case "C" ->
+          facultyCode.equals("MUSIC")
+              ? "Final enrolment is confirmed after an audition or interview"
+              : "";
+      case "AE" -> facultyCode.equals("FPEH") ? "Enrol through the KPE Registrar’s Office" : "";
+      case "A" -> "Departmental approval required";
+      case "AP" -> "Approval and priority enrolment";
+      case "R", "R1" -> "Restricted to designated student groups";
+      case "R1*" -> "Restricted enrolment with group-specific allocations or waitlists";
+      case "R2", "R2*" -> "Restricted groups gain access at different times";
+      case "AR", "AR1", "AR2" -> "Restricted enrolment with approval";
+      case "RP" -> "Restricted groups have priority enrolment";
+      case "RP*" -> "Priority enrolment with approval for designated groups";
+      default -> "";
+    };
   }
 
   private static Integer count(JsonObject source, String key) {
@@ -218,7 +280,7 @@ final class PublishedDetailsMapper {
       String label = value(value.getAsJsonObject(), "name");
       return label.isBlank() ? value(value.getAsJsonObject(), "code") : label;
     }
-    return value != null && value.isJsonPrimitive() ? plain(value.getAsString()) : "";
+    return value != null && value.isJsonPrimitive() ? PublishedText.plain(value.getAsString()) : "";
   }
 
   private static JsonObject object(JsonElement item) {
@@ -227,38 +289,6 @@ final class PublishedDetailsMapper {
 
   private static String value(JsonObject source, String key) {
     JsonElement v = source.get(key);
-    return v != null && v.isJsonPrimitive() ? plain(v.getAsString()) : "";
-  }
-
-  private static String plain(String source) {
-    String result = source;
-    if (source.indexOf('<') >= 0) {
-      result = TAGS.matcher(BREAKS.matcher(source).replaceAll("\n")).replaceAll("");
-    }
-    if (result.indexOf('&') >= 0) {
-      result =
-          ENTITIES
-              .matcher(result)
-              .replaceAll(
-                  match -> {
-                    try {
-                      String digits = match.group(1);
-                      int code =
-                          digits.startsWith("x")
-                              ? Integer.parseInt(digits.substring(1), 16)
-                              : Integer.parseInt(digits);
-                      return java.util.regex.Matcher.quoteReplacement(Character.toString(code));
-                    } catch (IllegalArgumentException ex) {
-                      return match.group();
-                    }
-                  })
-              .replace("&nbsp;", " ")
-              .replace("&quot;", "\"")
-              .replace("&apos;", "'")
-              .replace("&lt;", "<")
-              .replace("&gt;", ">")
-              .replace("&amp;", "&");
-    }
-    return result.replace('\u00a0', ' ').strip();
+    return v != null && v.isJsonPrimitive() ? PublishedText.plain(v.getAsString()) : "";
   }
 }

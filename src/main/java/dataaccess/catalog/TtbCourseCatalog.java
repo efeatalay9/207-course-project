@@ -102,7 +102,8 @@ public final class TtbCourseCatalog implements CourseCatalog, CourseCodeIndex, O
         }
         total = pageTotal;
         for (JsonElement record : courses) {
-          CourseOffering offering = mapper.map(object(record, "course"));
+          CourseOffering offering =
+              mapper.map(object(record, "course"), search.get("divisionalEnrolmentIndicators"));
           if (!seenIds.add(offering.id())) {
             throw new IllegalArgumentException("The search returned a duplicate offering.");
           }

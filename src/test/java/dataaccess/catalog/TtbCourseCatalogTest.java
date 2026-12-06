@@ -9,13 +9,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import domain.CourseOffering;
+import interfaceadapter.coursedetails.ViewCourseDetailsPresenter;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import usecase.common.CatalogAccessException;
 import usecase.common.CatalogueScope;
+import usecase.coursedetails.ViewCourseDetailsInteractor;
 
 class TtbCourseCatalogTest {
   private static final CatalogueScope FALL_ARTS = new CatalogueScope("20269", "ARTSC");
@@ -98,6 +102,43 @@ class TtbCourseCatalogTest {
 
     assertThrows(CatalogAccessException.class, () -> catalog.findByCode("CSC108H1", FALL_ARTS));
     assertTrue(catalog.findById("partial").isEmpty());
+  }
+
+  @Test
+  void openingDetailsReusesTheOfferingFromTheScopedSearch() throws Exception {
+    String source = Files.readString(Path.of("examples/act240h1-fall-2026.json"));
+    String record = JsonParser.parseString(source).getAsJsonArray().get(0).toString();
+    List<URI> calls = new ArrayList<>();
+    TtbCourseCatalog catalog =
+        new TtbCourseCatalog(
+            (uri, body) -> {
+              calls.add(uri);
+              return page(1, 1, record);
+            });
+    CourseOffering found = catalog.findByCode("ACT240H1", FALL_ARTS).get(0);
+    var presenter = new ViewCourseDetailsPresenter();
+    new ViewCourseDetailsInteractor(catalog, presenter).execute(found.id());
+    assertTrue(presenter.page().text().contains("TUT0105 is currently blocked"));
+    assertEquals(1, calls.size());
+    assertEquals("/ttb/getPageableCourses", calls.get(0).getPath());
+  }
+
+  @Test
+  void displaysTheDivisionWordingShippedInTheResponseWithTheCourse() throws Exception {
+    String payload =
+        """
+        {"pageableCourse":{"page":1,"total":1,"courses":[{"id":"p","code":"TEST100H1",
+        "faculty":{"code":"ARTSC"},"sections":[{"name":"LEC1","teachMethod":"LEC",
+          "enrolmentInd":"P"}]}]},
+        "divisionalEnrolmentIndicators":{"OTHER":[{"code":"P","name":"Other faculty dates"}],
+        "ARTSC":[{"code":"P","name":"Priority begins July 10 for this group."}]}}
+        """;
+    var catalog = new TtbCourseCatalog((uri, body) -> success(payload));
+    var id = catalog.findByCode("TEST100H1", FALL_ARTS).get(0).id();
+    var presenter = new ViewCourseDetailsPresenter();
+    new ViewCourseDetailsInteractor(catalog, presenter).execute(id);
+    assertTrue(presenter.page().text().contains("Priority begins July 10 for this group."));
+    assertFalse(presenter.page().text().contains("Other faculty dates"));
   }
 
   @Test
