@@ -27,7 +27,8 @@ public final class GenerateTimetablesPresenter implements GenerateTimetablesOutp
             : "\nShowing "
                 + result.options().size()
                 + ". Options with known schedules come first, then fewer overlaps, fewer"
-                + " uncertainties and fewer 20–75 minute breaks.");
+                + " uncertainties and fewer 20–75 minute breaks. Check enrolment notes and current"
+                + " availability before registering.");
   }
 
   /** Lists the counts students compare when choosing an option. */
@@ -36,9 +37,9 @@ public final class GenerateTimetablesPresenter implements GenerateTimetablesOutp
         .map(
             o ->
                 o.conflicts().size()
-                    + " overlaps · "
+                    + (o.conflicts().size() == 1 ? " overlap · " : " overlaps · ")
                     + o.shortGaps()
-                    + " short breaks"
+                    + (o.shortGaps() == 1 ? " short break" : " short breaks")
                     + (o.warnings().isEmpty() ? "" : " · needs review"))
         .toList();
   }

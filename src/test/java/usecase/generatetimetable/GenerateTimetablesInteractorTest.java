@@ -163,6 +163,82 @@ class GenerateTimetablesInteractorTest {
   }
 
   @Test
+  void rejectsCancelledBasketOfferingsAndCancelledSectionsAlreadyFixedOnTheGrid() {
+    Section active = section("LEC0101", time(540, 600));
+    var cancelledCourse =
+        new CourseOffering(
+            "OLD", "OLD", "", "", List.of(FALL), "F", StatusFlag.YES, List.of(active));
+    var cancelledSection =
+        new Section("LEC0101", "LEC", StatusFlag.YES, StatusFlag.NO, List.of(), List.of());
+    var generator =
+        new GenerateTimetablesInteractor(
+            lookup(course("A", active), cancelledCourse, course("FIX", cancelledSection)));
+    var direct = solve(generator, List.of(pick("OLD", "LEC")), List.of());
+    assertTrue(direct.message().contains("OLD is cancelled"));
+    for (String id : List.of("OLD", "FIX")) {
+      var kept = List.of(new SelectedSection(id, "LEC0101"));
+      var result = solve(generator, List.of(pick("A", "LEC")), kept);
+      assertTrue(result.options().isEmpty());
+      assertEquals(kept, result.baseline());
+      assertTrue(result.message().contains(id + " LEC0101 on your timetable is cancelled"));
+    }
+  }
+
+  @Test
+  void distinguishesSearchLimitFromExhaustedIncompatibleLinks() {
+    var first = section("LEC0101", time(540, 600));
+    var cancelled =
+        new Section("LEC0201", "LEC", StatusFlag.YES, StatusFlag.NO, List.of(), List.of());
+    var lab =
+        new Section(
+            "PRA0101",
+            "PRA",
+            StatusFlag.NO,
+            StatusFlag.NO,
+            List.of(time(600, 660)),
+            List.of(new LinkedSection("LEC", "0201")));
+    var catalogue = lookup(course("A", first, cancelled, lab));
+    var basket = List.of(pick("A", "LEC", "PRA"));
+    var limited = solve(new GenerateTimetablesInteractor(catalogue, 1, 3), basket, List.of());
+    assertFalse(limited.exhaustive());
+    assertTrue(limited.options().isEmpty());
+    assertTrue(limited.message().contains("before finding a complete option"));
+    var generator = new GenerateTimetablesInteractor(catalogue);
+    var exhausted = solve(generator, basket, List.of());
+    assertTrue(exhausted.exhaustive());
+    assertTrue(exhausted.options().isEmpty());
+    assertTrue(exhausted.message().contains("No complete combination"));
+    assertTrue(
+        solve(generator, List.of(pick("A", "PRA")), List.of()).message().contains("no usable PRA"));
+  }
+
+  @Test
+  void keepsUnresolvedLinksAndIrregularTimesVisibleAsWarningsOnTheOption() {
+    var meeting = time(540, 600);
+    var unresolved =
+        new Section(
+            "LEC0101",
+            "LEC",
+            StatusFlag.UNKNOWN,
+            StatusFlag.NO,
+            List.of(meeting),
+            List.of(new LinkedSection("PRA", "9999")));
+    var irregular =
+        new MeetingTime(
+            meeting.day(), meeting.start(), meeting.end(), FALL, "", "MANUAL", "MANUAL");
+    var generator =
+        new GenerateTimetablesInteractor(
+            lookup(course("A", unresolved), course("B", section("LEC0102", irregular))));
+    var result = solve(generator, List.of(pick("A", "LEC"), pick("B", "LEC")), List.of());
+    var option = result.options().get(0);
+    assertTrue(option.conflicts().isEmpty());
+    assertTrue(option.warnings().contains("A LEC0101 has an unconfirmed cancellation status."));
+    assertTrue(
+        option.warnings().contains("A LEC0101 links to a section missing from the catalogue."));
+    assertTrue(option.warnings().contains("A LEC0101 and B LEC0102 may overlap."));
+  }
+
+  @Test
   void computesBreaksBetweenOccupiedIntervalsSeparatelyForEachDayAndSession() {
     var nested = time(540, 600);
     var thursday =

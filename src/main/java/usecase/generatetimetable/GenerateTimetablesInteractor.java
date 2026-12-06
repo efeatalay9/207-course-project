@@ -50,7 +50,10 @@ public final class GenerateTimetablesInteractor implements GenerateTimetablesInp
     if (ready) {
       search.visit(0);
       if (search.stopped) {
-        message = "Search stopped early. Showing the best complete options found so far.";
+        message =
+            search.best.isEmpty()
+                ? "Search stopped before finding a complete option. A timetable may still exist."
+                : "Search stopped early. Showing the best complete options found so far.";
       } else if (search.best.isEmpty()) {
         message =
             "No complete combination satisfies the selected components and published section"
@@ -116,6 +119,12 @@ public final class GenerateTimetablesInteractor implements GenerateTimetablesInp
           return "An existing timetable section is missing from the catalogue: "
               + key.sectionName()
               + ".";
+        }
+        if (offering.cancelled() == StatusFlag.YES || section.cancelled() == StatusFlag.YES) {
+          return offering.code()
+              + " "
+              + section.name()
+              + " on your timetable is cancelled. Remove or replace it before generating.";
         }
         search.chosen.add(Slot.from(offering, section));
       }
