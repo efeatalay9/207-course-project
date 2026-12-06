@@ -25,7 +25,7 @@ public final class VerifiedComponentRules {
     for (JsonElement element : RULES) {
       JsonObject rule = element.getAsJsonObject();
       if (rule.get("offeringId").equals(offering.get("id"))
-          && rule.getAsJsonObject("evidence").equals(evidence)) {
+          && evidence(rule.getAsJsonObject("evidence")).equals(evidence)) {
         return new ComponentRequirements(
             true,
             strings(rule.getAsJsonArray("required")),
@@ -61,6 +61,8 @@ public final class VerifiedComponentRules {
         sections.add(identity);
       }
     }
+    sections.asList().sort(java.util.Comparator.comparing(
+        section -> section.getAsJsonObject().get("name").getAsString()));
     result.add("sections", sections);
     return result;
   }

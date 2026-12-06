@@ -337,7 +337,7 @@ public final class SearchView {
         });
 
     JPanel sectionsPanel = new JPanel(new BorderLayout(8, 8));
-    sectionsPanel.setBorder(BorderFactory.createTitledBorder("Available sections"));
+    sectionsPanel.setBorder(BorderFactory.createTitledBorder("Sections"));
     sectionsPanel.add(sectionScroll, BorderLayout.CENTER);
     JButton prerequisiteButton = new JButton("Check Prerequisites");
     prerequisiteButton.addActionListener(

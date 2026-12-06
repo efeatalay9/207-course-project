@@ -27,6 +27,9 @@ class VerifiedComponentRulesTest {
       changed.remove(field);
       assertFalse(VerifiedComponentRules.resolve(changed).verified(), field);
     }
+    JsonObject reordered = original.deepCopy();
+    java.util.Collections.reverse(reordered.getAsJsonArray("sections").asList());
+    assertTrue(VerifiedComponentRules.resolve(reordered).verified());
     JsonObject changed = original.deepCopy();
     changed
         .getAsJsonArray("sections")
