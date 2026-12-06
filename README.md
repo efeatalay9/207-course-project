@@ -11,7 +11,7 @@ From a search result, open the offering’s full details or add it to your cours
 | Matthew Chen | Course search, code suggestions and overlap warnings | [Find Courses That Fit My Timetable](docs/project-specification.md#uc-05) |
 | Jingyan Lin | Adding a selected section and viewing its meeting times | [Check Prerequisites Against My Completed Courses](docs/project-specification.md#uc-07) |
 | Vincent He | Weekly grid, session selection and section removal | [Check Walking Time Between Classes](docs/project-specification.md#uc-08) |
-| Leon Ren | Saved-plan entity and file access | [Save and Reopen My Timetable](docs/project-specification.md#uc-12) |
+| Leon Ren | Saved plans, section replacement and calendar export | [Save and Reopen My Timetable](docs/project-specification.md#uc-12), [Replace a Section That Filled Up](docs/project-specification.md#uc-13) and [Export a Timetable to a Calendar](docs/project-specification.md#uc-15) |
 | Efe Atalay | Live catalogue integration and full offering details | [Generate a Timetable](docs/project-specification.md#uc-10) and [Compare Generated Timetables](docs/project-specification.md#uc-11) |
 
 ## User stories and use cases
@@ -63,6 +63,8 @@ From the repository root, use a **full JDK 17**. The Maven wrapper downloads dep
 ./run.sh --console                    # Offline course-code lookup
 ./test.sh                             # JUnit and compiled dependency checks
 ```
+
+Leon Ren configured Maven to use CSC207’s `google_checks.xml` rules. Run `./mvnw validate` to check production and test code. [Checkstyle setup, PR #33](https://github.com/efeatalay9/207-course-project/pull/33)
 
 In IntelliJ, open `pom.xml` as a Maven project and run `app.Main` with the repository root as the working directory. On macOS, the root-level **Run Course Search**, **Run Course Fit Demo** and **Run Tests** launchers provide double-click alternatives.
 

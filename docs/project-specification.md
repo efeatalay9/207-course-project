@@ -301,7 +301,7 @@ Each entry gives the student’s goal, the action that starts it, the expected r
 
 **User story.** As a student, I want to save my timetable and reopen it after restarting the app so I can continue planning with the sections I chose.
 
-**Lead** — Leon Ren. [PR #32](https://github.com/efeatalay9/207-course-project/pull/32)
+**Lead** — Leon Ren implemented the full save and reopen workflow, from the `SavedPlan` entity and `PlanDataAccess` interface to restoring sections after a restart. [SavedPlan entity, PR #18](https://github.com/efeatalay9/207-course-project/pull/18) · [PlanDataAccess interface, PR #19](https://github.com/efeatalay9/207-course-project/pull/19) · [Save and reopen workflow, PR #32](https://github.com/efeatalay9/207-course-project/pull/32)
 
 **Primary actor** — Student keeping a timetable between sessions.
 
