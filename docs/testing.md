@@ -19,9 +19,7 @@ Maven verified and packaged the catalogue lookup fix on December 6 using JDK 17.
 
 ## Style and coverage work
 
-Before PR #50 merged, `main` at `2671a13` had **1,071 Checkstyle violations** (440 in production code and 631 in tests). Spotless flagged **128 of 253** Java files. Both revisions used the same Maven rules. Efe Atalay’s cleanup commit in PR #50 reformatted production and test sources and fixed Checkstyle violations. [Style cleanup commit](https://github.com/efeatalay9/207-course-project/commit/16aa27eabce6ac361b861e57c35e3bb7732e4134)
-
-Checkstyle enforces rules such as naming and indentation. Spotless also checks the exact layout produced by the configured formatter, including line breaks.
+Before PR #50 merged, `main` at `2671a13` had **1,071 Checkstyle violations** (440 in production code and 631 in tests). Spotless flagged **128 of 253** Java files. Both revisions used the same Maven rules. Checkstyle enforces rules such as naming and indentation. Spotless also checks the exact layout produced by the configured formatter, including line breaks.
 
 ```sh
 ./test.sh
