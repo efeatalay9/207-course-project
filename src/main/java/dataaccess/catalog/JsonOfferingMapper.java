@@ -71,7 +71,7 @@ final class JsonOfferingMapper {
         sections,
         prerequisiteText,
         prerequisiteNotes,
-        VerifiedComponentRules.resolve(source));
+        VerifiedComponentRules.resolve(source), PublishedDetailsMapper.read(source));
   }
 
   // Empty or absent meeting arrays are kept empty, never replaced with invented times.
