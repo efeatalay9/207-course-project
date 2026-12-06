@@ -3,16 +3,16 @@ package dataaccess.prerequisites;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import usecase.checkprerequisites.CheckPrerequisitesRequest;
 import usecase.checkprerequisites.PrerequisiteEvaluation;
 import usecase.checkprerequisites.PrerequisiteEvaluator;
+import usecase.checkprerequisites.PrerequisiteRule;
 import usecase.checkprerequisites.PrerequisiteRuleLookup;
 import usecase.checkprerequisites.RuleEvaluator;
-import usecase.checkprerequisites.PrerequisiteRule;
 
 /** Checks a selected offering against the bundled prerequisite rules. */
 public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluator {
@@ -24,14 +24,14 @@ public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluato
 
   /** Loads the archived rules from the app's resources. */
   public static ArchivedPrerequisiteEvaluator loadBundled() throws IOException {
-    try (InputStream input = ArchivedPrerequisiteEvaluator.class
-        .getResourceAsStream("/prerequisites/prerequisites.json")) {
+    try (InputStream input =
+        ArchivedPrerequisiteEvaluator.class.getResourceAsStream(
+            "/prerequisites/prerequisites.json")) {
       if (input == null) {
         throw new IOException("Bundled prerequisite rules are missing.");
       }
 
-      return new ArchivedPrerequisiteEvaluator(
-          PrerequisiteCatalog.fromJson(input.readAllBytes()));
+      return new ArchivedPrerequisiteEvaluator(PrerequisiteCatalog.fromJson(input.readAllBytes()));
     }
   }
 
@@ -42,9 +42,15 @@ public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluato
       grades.put(courseCode, BigDecimal.valueOf(request.grades.get(courseCode)));
     }
 
-    RuleEvaluator.Profile profile = new RuleEvaluator.Profile(
-        request.completedCourses, grades, request.completeHistory,
-        null, Map.of(), Map.of(), null);
+    RuleEvaluator.Profile profile =
+        new RuleEvaluator.Profile(
+            request.completedCourses,
+            grades,
+            request.completeHistory,
+            null,
+            Map.of(),
+            Map.of(),
+            null);
 
     PrerequisiteRuleLookup.Match match;
     if (request.bundledSnapshot) {
@@ -52,24 +58,25 @@ public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluato
     } else if (request.prerequisiteText.isEmpty()) {
       String explanation =
           "The selected catalogue did not provide prerequisite wording for this offering.";
-      match = new PrerequisiteRuleLookup.Match(
-          new PrerequisiteRule.NeedsReview(explanation), "",
-          removeTimetableInstructions(request.prerequisiteNotes));
+      match =
+          new PrerequisiteRuleLookup.Match(
+              new PrerequisiteRule.NeedsReview(explanation),
+              "",
+              removeTimetableInstructions(request.prerequisiteNotes));
     } else {
-      match = catalog.findCurrent(
-          request.offeringId,
-          request.courseCode,
-          normalizePlainText(request.prerequisiteText.get()),
-          removeTimetableInstructions(request.prerequisiteNotes));
+      match =
+          catalog.findCurrent(
+              request.offeringId,
+              request.courseCode,
+              normalizePlainText(request.prerequisiteText.get()),
+              removeTimetableInstructions(request.prerequisiteNotes));
     }
 
     return RuleEvaluator.evaluateMatch(match, profile);
   }
 
   private static String normalizePlainText(String text) {
-    String cleanedText = text
-        .replaceAll("(?i)</?p\\s*>", "\n")
-        .replace("\u200B", "");
+    String cleanedText = text.replaceAll("(?i)</?p\\s*>", "\n").replace("\u200B", "");
     StringBuilder result = new StringBuilder();
 
     for (String line : cleanedText.split("\\R")) {
@@ -96,5 +103,4 @@ public final class ArchivedPrerequisiteEvaluator implements PrerequisiteEvaluato
 
     return filteredNotes;
   }
-
 }

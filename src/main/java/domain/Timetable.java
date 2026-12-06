@@ -63,11 +63,12 @@ public final class Timetable {
    * Replaces all selections on the owning thread if the displayed baseline is still current.
    * Validates the complete replacement before changing the timetable.
    */
-  public boolean replaceSelections(List<SelectedSection> expected, List<SelectedSection> replacement) {
+  public boolean replaceSelections(
+      List<SelectedSection> expected, List<SelectedSection> replacement) {
     if (!selections().equals(expected)) {
       return false;
     }
-    Timetable updated=new Timetable();
+    Timetable updated = new Timetable();
     updated.addSections(replacement);
     sectionsByOffering.clear();
     sectionsByOffering.putAll(updated.sectionsByOffering);

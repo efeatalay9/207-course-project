@@ -11,19 +11,24 @@ public final class ChooseTimetableInteractor implements ChooseTimetableInputBoun
 
   /** Uses the same active timetable as manual section selection. */
   public ChooseTimetableInteractor(Timetable timetable) {
-    this.timetable=timetable;
+    this.timetable = timetable;
   }
 
   @Override
-  public void execute(GeneratedTimetables results,int index,List<BasketCourse> currentBasket,
+  public void execute(
+      GeneratedTimetables results,
+      int index,
+      List<BasketCourse> currentBasket,
       ChooseTimetableOutputBoundary output) {
-    if (results==null || index<0 || index>=results.options().size()) {
-      output.present(false,"Select a generated timetable first.");
-    } else if (!results.basket().equals(currentBasket) || !timetable.replaceSelections(
-        results.baseline(),results.options().get(index).selections())) {
-      output.present(false,"Your basket or timetable has changed. Generate again to keep your edits.");
+    if (results == null || index < 0 || index >= results.options().size()) {
+      output.present(false, "Select a generated timetable first.");
+    } else if (!results.basket().equals(currentBasket)
+        || !timetable.replaceSelections(
+            results.baseline(), results.options().get(index).selections())) {
+      output.present(
+          false, "Your basket or timetable has changed. Generate again to keep your edits.");
     } else {
-      output.present(true,"Applied the selected timetable.");
+      output.present(true, "Applied the selected timetable.");
     }
   }
 }

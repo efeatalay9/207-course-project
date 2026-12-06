@@ -7,11 +7,11 @@ public final class ChooseTimetablePresenter implements ChooseTimetableOutputBoun
   private Feedback feedback;
 
   /** Tells the desktop whether to refresh the grid and what message to show. */
-  public record Feedback(boolean applied,String message) {}
+  public record Feedback(boolean applied, String message) {}
 
   @Override
-  public void present(boolean applied,String message) {
-    feedback=new Feedback(applied,message);
+  public void present(boolean applied, String message) {
+    feedback = new Feedback(applied, message);
   }
 
   /** Returns the completed action's feedback. */

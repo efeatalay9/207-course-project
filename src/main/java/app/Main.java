@@ -22,11 +22,15 @@ import interfaceadapter.addsection.AddSectionPresenter;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesPresenter;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
+import interfaceadapter.choosetimetable.ChooseTimetableController;
+import interfaceadapter.coursedetails.ViewCourseDetailsController;
+import interfaceadapter.coursedetails.ViewCourseDetailsPresenter;
 import interfaceadapter.exportplan.ExportPlanController;
 import interfaceadapter.exportplan.ExportPlanPresenter;
 import interfaceadapter.findfit.FindFittingCoursesController;
 import interfaceadapter.findfit.FindFittingCoursesPresenter;
 import interfaceadapter.findfit.FindFittingCoursesViewModel;
+import interfaceadapter.generatetimetable.GenerateTimetablesController;
 import interfaceadapter.openplan.OpenPlanController;
 import interfaceadapter.openplan.OpenPlanPresenter;
 import interfaceadapter.overlaps.CheckSectionOverlapsController;
@@ -67,10 +71,13 @@ import javax.swing.SwingUtilities;
 import usecase.addcombination.AddCombinationInteractor;
 import usecase.addsection.AddSectionInteractor;
 import usecase.checkprerequisites.CheckPrerequisitesInteractor;
+import usecase.choosetimetable.ChooseTimetableInteractor;
 import usecase.common.CatalogAccessException;
+import usecase.coursedetails.ViewCourseDetailsInteractor;
 import usecase.exportplan.ExportPlanInteractor;
 import usecase.findfit.FindFittingCoursesInteractor;
 import usecase.findfit.LinkedCourseFitChecker;
+import usecase.generatetimetable.GenerateTimetablesInteractor;
 import usecase.openplan.OpenPlanInteractor;
 import usecase.overlaps.CheckSectionOverlapsInteractor;
 import usecase.overlaps.SectionOverlapChecker;
@@ -86,13 +93,6 @@ import usecase.viewtimetable.ViewTimetableInteractor;
 import usecase.walkingtime.CheckWalkingTimeInteractor;
 import usecase.walkingtime.TenMinuteStartAllowance;
 import usecase.walkingtime.WalkingRouteGateway;
-import interfaceadapter.choosetimetable.ChooseTimetableController;
-import interfaceadapter.generatetimetable.GenerateTimetablesController;
-import usecase.choosetimetable.ChooseTimetableInteractor;
-import usecase.generatetimetable.GenerateTimetablesInteractor;
-import interfaceadapter.coursedetails.ViewCourseDetailsController;
-import interfaceadapter.coursedetails.ViewCourseDetailsPresenter;
-import usecase.coursedetails.ViewCourseDetailsInteractor;
 import view.ConsoleSearchView;
 import view.PlanMenuBar;
 import view.SearchView;
@@ -270,8 +270,13 @@ public final class Main {
     PlanDataAccess planFiles = new JsonPlanFileDataAccess();
     SavePlanController savePlan =
         new SavePlanController(
-            new SavePlanInteractor(timetable, planFiles, offeringLookup, recordingCatalog,
-                new SavePlanPresenter(timetableModel), Clock.systemUTC()));
+            new SavePlanInteractor(
+                timetable,
+                planFiles,
+                offeringLookup,
+                recordingCatalog,
+                new SavePlanPresenter(timetableModel),
+                Clock.systemUTC()));
     OpenPlanController openPlan =
         new OpenPlanController(
             new OpenPlanInteractor(
@@ -279,7 +284,7 @@ public final class Main {
                 planFiles,
                 new CatalogueOfferingSource(offeringLookup, recordingCatalog),
                 new OpenPlanPresenter(timetableModel, ZoneId.systemDefault())));
-      ExportPlanController exportPlan =
+    ExportPlanController exportPlan =
         new ExportPlanController(
             new ExportPlanInteractor(
                 timetable,
@@ -297,69 +302,75 @@ public final class Main {
                 new FindReplacementsPresenter(replaceModel)),
             new ApplyReplacementInteractor(
                 timetable, new ApplyReplacementPresenter(timetableModel)));
-    SwingUtilities.invokeLater(() -> {
-      WeeklyTimetablePanel timetablePanel =
-          new WeeklyTimetablePanel(viewTimetable, remove, timetableModel);
-      timetablePanel.showWalkingTimes(walkingTimes(timetable, offeringLookup, output));
-      SearchView desktopView =
-          new SearchView(
-              controller,
-              viewModel,
-              suggestions,
-              suggestionsModel,
-              source,
-              add,
-              timetablePanel,
-              filters);
-      ViewCourseDetailsPresenter courseDetails = new ViewCourseDetailsPresenter();
-      desktopView.setCourseDetailsController(new ViewCourseDetailsController(
-          new ViewCourseDetailsInteractor(offeringLookup,courseDetails),courseDetails));
-      var generate=new GenerateTimetablesController(timetable,new GenerateTimetablesInteractor(offeringLookup));
-      desktopView.setPlanningControllers(generate,new ChooseTimetableController(new ChooseTimetableInteractor(timetable),generate));
-      desktopView.setOverlapController(
-          new CheckSectionOverlapsController(
-              new CheckSectionOverlapsInteractor(
-                  timetable, overlapCheck, new CheckSectionOverlapsPresenter(viewModel))));
-      FindFittingCoursesViewModel fitModel = new FindFittingCoursesViewModel();
-      desktopView.setFitController(
-          new FindFittingCoursesController(
-              timetable,
-              new FindFittingCoursesInteractor(
-                  offeringLookup, new LinkedCourseFitChecker(overlapCheck)),
-              new FindFittingCoursesPresenter(fitModel)),
-          fitModel,
-          new AddCombinationController(
-              new AddCombinationInteractor(
+    SwingUtilities.invokeLater(
+        () -> {
+          WeeklyTimetablePanel timetablePanel =
+              new WeeklyTimetablePanel(viewTimetable, remove, timetableModel);
+          timetablePanel.showWalkingTimes(walkingTimes(timetable, offeringLookup, output));
+          SearchView desktopView =
+              new SearchView(
+                  controller,
+                  viewModel,
+                  suggestions,
+                  suggestionsModel,
+                  source,
+                  add,
+                  timetablePanel,
+                  filters);
+          ViewCourseDetailsPresenter courseDetails = new ViewCourseDetailsPresenter();
+          desktopView.setCourseDetailsController(
+              new ViewCourseDetailsController(
+                  new ViewCourseDetailsInteractor(offeringLookup, courseDetails), courseDetails));
+          var generate =
+              new GenerateTimetablesController(
+                  timetable, new GenerateTimetablesInteractor(offeringLookup));
+          desktopView.setPlanningControllers(
+              generate,
+              new ChooseTimetableController(new ChooseTimetableInteractor(timetable), generate));
+          desktopView.setOverlapController(
+              new CheckSectionOverlapsController(
+                  new CheckSectionOverlapsInteractor(
+                      timetable, overlapCheck, new CheckSectionOverlapsPresenter(viewModel))));
+          FindFittingCoursesViewModel fitModel = new FindFittingCoursesViewModel();
+          desktopView.setFitController(
+              new FindFittingCoursesController(
                   timetable,
-                  offeringLookup,
-                  new LinkedCourseFitChecker(overlapCheck),
-                  new AddCombinationPresenter(fitModel, timetableModel))));
+                  new FindFittingCoursesInteractor(
+                      offeringLookup, new LinkedCourseFitChecker(overlapCheck)),
+                  new FindFittingCoursesPresenter(fitModel)),
+              fitModel,
+              new AddCombinationController(
+                  new AddCombinationInteractor(
+                      timetable,
+                      offeringLookup,
+                      new LinkedCourseFitChecker(overlapCheck),
+                      new AddCombinationPresenter(fitModel, timetableModel))));
 
-      try {
-        CheckPrerequisitesViewModel prerequisiteModel = new CheckPrerequisitesViewModel();
-        CheckPrerequisitesPresenter prerequisitePresenter =
-            new CheckPrerequisitesPresenter(prerequisiteModel);
-        CheckPrerequisitesInteractor prerequisiteInteractor =
-            new CheckPrerequisitesInteractor(
-                ArchivedPrerequisiteEvaluator.loadBundled(), prerequisitePresenter);
+          try {
+            CheckPrerequisitesViewModel prerequisiteModel = new CheckPrerequisitesViewModel();
+            CheckPrerequisitesPresenter prerequisitePresenter =
+                new CheckPrerequisitesPresenter(prerequisiteModel);
+            CheckPrerequisitesInteractor prerequisiteInteractor =
+                new CheckPrerequisitesInteractor(
+                    ArchivedPrerequisiteEvaluator.loadBundled(), prerequisitePresenter);
 
-        desktopView.setPrerequisiteChecker(
-            new CheckPrerequisitesController(prerequisiteInteractor),
-            prerequisiteModel,
-            bundledSnapshot);
-      } catch (IOException exception) {
-        output.println("Could not load prerequisite rules: " + exception.getMessage());
-      }
+            desktopView.setPrerequisiteChecker(
+                new CheckPrerequisitesController(prerequisiteInteractor),
+                prerequisiteModel,
+                bundledSnapshot);
+          } catch (IOException exception) {
+            output.println("Could not load prerequisite rules: " + exception.getMessage());
+          }
 
-      desktopView.show();
-      PlanMenuBar planMenu =
-          new PlanMenuBar(savePlan, openPlan, timetablePanel::selectionsReplaced);
-      planMenu.addReplaceSection(replaceSection, replaceModel, timetableModel);
-      planMenu.addExport(exportPlan);
-      planMenu.attachTo(timetablePanel);
-      output.println("Desktop search window opened.");
-      output.flush();
-    });
+          desktopView.show();
+          PlanMenuBar planMenu =
+              new PlanMenuBar(savePlan, openPlan, timetablePanel::selectionsReplaced);
+          planMenu.addReplaceSection(replaceSection, replaceModel, timetableModel);
+          planMenu.addExport(exportPlan);
+          planMenu.attachTo(timetablePanel);
+          output.println("Desktop search window opened.");
+          output.flush();
+        });
   }
 
   // Walking estimates are optional: without the reference file, every walk shows "no estimate".

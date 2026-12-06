@@ -66,7 +66,15 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
       }
 
       String sessions = String.join(", ", formattedSessions);
-      labels.put(offering.id(), offering.code()+" · "+offering.campus()+" · "+sessions+" · "+offering.termDesignation());
+      labels.put(
+          offering.id(),
+          offering.code()
+              + " · "
+              + offering.campus()
+              + " · "
+              + sessions
+              + " · "
+              + offering.termDesignation());
 
       for (OfferingResult.SectionResult section : offering.sections()) {
         String label =
@@ -112,7 +120,8 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
             heading,
             details,
             choices,
-            response.offerings().stream().map(OfferingResult::id).toList(),labels));
+            response.offerings().stream().map(OfferingResult::id).toList(),
+            labels));
   }
 
   // Sessions identify actual calendar periods; F/S designations can also occur in summer.
@@ -148,7 +157,8 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
 
   // Unknown times and cancellation remain visible even when other meetings are known.
   /** Appends the published timetable and links for one section. */
-  public static void appendSection(StringBuilder text, OfferingResult.SectionResult section, boolean asynchronous) {
+  public static void appendSection(
+      StringBuilder text, OfferingResult.SectionResult section, boolean asynchronous) {
     text.append("\n  ")
         .append(section.name())
         .append(" — ")
@@ -161,7 +171,10 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
       text.append("    TBA status unknown.\n");
     }
     if (section.meetings().isEmpty()) {
-      text.append(asynchronous ? "    No scheduled class meetings (online asynchronous).\n" : "    Meeting times unknown; do not assume this section fits your schedule.\n");
+      text.append(
+          asynchronous
+              ? "    No scheduled class meetings (online asynchronous).\n"
+              : "    Meeting times unknown; do not assume this section fits your schedule.\n");
     }
     for (OfferingResult.MeetingResult meeting : section.meetings()) {
       text.append("    ")

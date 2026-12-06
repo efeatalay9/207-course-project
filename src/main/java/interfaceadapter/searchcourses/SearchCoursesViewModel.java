@@ -28,7 +28,7 @@ public final class SearchCoursesViewModel {
     private final String details;
     private final List<SectionChoice> sectionChoices;
     private final List<String> offeringIds;
-    private final java.util.Map<String,String> offeringLabels;
+    private final java.util.Map<String, String> offeringLabels;
 
     /** Creates display text and a read-only list of selectable sections. */
     public State(String heading, String details, List<SectionChoice> sectionChoices) {
@@ -45,13 +45,17 @@ public final class SearchCoursesViewModel {
         String details,
         List<SectionChoice> sectionChoices,
         List<String> offeringIds) {
-      this(heading,details,sectionChoices,offeringIds,java.util.Map.of());
+      this(heading, details, sectionChoices, offeringIds, java.util.Map.of());
     }
 
     /** Associates each result with a readable offering label, even if there are no sections. */
-    public State(String heading, String details, List<SectionChoice> sectionChoices,
-        List<String> offeringIds, java.util.Map<String,String> offeringLabels) {
-      this.offeringLabels=java.util.Map.copyOf(offeringLabels);
+    public State(
+        String heading,
+        String details,
+        List<SectionChoice> sectionChoices,
+        List<String> offeringIds,
+        java.util.Map<String, String> offeringLabels) {
+      this.offeringLabels = java.util.Map.copyOf(offeringLabels);
       this.heading = heading;
       this.details = details;
       this.sectionChoices = List.copyOf(sectionChoices);
@@ -81,7 +85,7 @@ public final class SearchCoursesViewModel {
     }
 
     /** Returns the labels of the offerings in this search. */
-    public java.util.Map<String,String> offeringLabels() {
+    public java.util.Map<String, String> offeringLabels() {
       return offeringLabels;
     }
 

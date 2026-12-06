@@ -53,11 +53,31 @@ public record CourseOffering(
   }
 
   /** Creates an offering without supplementary catalogue details. */
-  public CourseOffering(String id, String code, String title, String campus, List<String> sessions,
-      String termDesignation, StatusFlag cancelled, List<Section> sections,
-      Optional<String> prerequisiteText, List<String> prerequisiteNotes, ComponentRequirements requirements) {
-    this(id, code, title, campus, sessions, termDesignation, cancelled, sections, prerequisiteText,
-        prerequisiteNotes, requirements, CourseDetails.empty());
+  public CourseOffering(
+      String id,
+      String code,
+      String title,
+      String campus,
+      List<String> sessions,
+      String termDesignation,
+      StatusFlag cancelled,
+      List<Section> sections,
+      Optional<String> prerequisiteText,
+      List<String> prerequisiteNotes,
+      ComponentRequirements requirements) {
+    this(
+        id,
+        code,
+        title,
+        campus,
+        sessions,
+        termDesignation,
+        cancelled,
+        sections,
+        prerequisiteText,
+        prerequisiteNotes,
+        requirements,
+        CourseDetails.empty());
   }
 
   /** Preserves callers that have no verified component evidence. */

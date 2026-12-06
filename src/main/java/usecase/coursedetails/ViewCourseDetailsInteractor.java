@@ -11,7 +11,8 @@ public final class ViewCourseDetailsInteractor implements ViewCourseDetailsInput
   private final ViewCourseDetailsOutputBoundary output;
 
   /** Connects the catalogue lookup and the detail presenter. */
-  public ViewCourseDetailsInteractor(OfferingLookup offerings, ViewCourseDetailsOutputBoundary output) {
+  public ViewCourseDetailsInteractor(
+      OfferingLookup offerings, ViewCourseDetailsOutputBoundary output) {
     this.offerings = offerings;
     this.output = output;
   }
@@ -19,11 +20,12 @@ public final class ViewCourseDetailsInteractor implements ViewCourseDetailsInput
   @Override
   public void execute(String offeringId) {
     try {
-      CourseOffering offering = offeringId == null ? null : offerings.findById(offeringId).orElse(null);
+      CourseOffering offering =
+          offeringId == null ? null : offerings.findById(offeringId).orElse(null);
       if (offering == null) {
         output.unavailable("Choose a course from the search results.");
       } else {
-        output.present(OfferingResult.from(offering),offering.details(),offering.requirements());
+        output.present(OfferingResult.from(offering), offering.details(), offering.requirements());
       }
     } catch (CatalogAccessException ex) {
       output.unavailable("Course details could not be loaded. Search for the course again.");

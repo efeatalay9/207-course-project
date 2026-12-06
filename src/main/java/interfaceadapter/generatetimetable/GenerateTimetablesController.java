@@ -11,32 +11,33 @@ import usecase.generatetimetable.GenerateTimetablesInputBoundary;
 public final class GenerateTimetablesController {
   private final Timetable timetable;
   private final GenerateTimetablesInputBoundary generate;
-  private final List<Entry> entries=new ArrayList<>();
+  private final List<Entry> entries = new ArrayList<>();
 
   /** Connects the basket, active selections and generation input boundary. */
-  public GenerateTimetablesController(Timetable timetable,GenerateTimetablesInputBoundary generate) {
-    this.timetable=timetable;
-    this.generate=generate;
+  public GenerateTimetablesController(
+      Timetable timetable, GenerateTimetablesInputBoundary generate) {
+    this.timetable = timetable;
+    this.generate = generate;
   }
 
   /** Holds one editable basket row with its original offering identity. */
-  public record Entry(String id,String label,List<String> methods) {
+  public record Entry(String id, String label, List<String> methods) {
     /** Keeps component selections independent of the UI controls. */
     public Entry {
-      methods=List.copyOf(methods);
+      methods = List.copyOf(methods);
     }
 
     @Override
     public String toString() {
-      return label+" · "+String.join(" + ",methods);
+      return label + " · " + String.join(" + ", methods);
     }
   }
 
   /** Adds an offering or updates its component choices in the same position. */
   public void put(Entry entry) {
-    for (int i=0;i<entries.size();i++) {
+    for (int i = 0; i < entries.size(); i++) {
       if (entries.get(i).id().equals(entry.id())) {
-        entries.set(i,entry);
+        entries.set(i, entry);
         return;
       }
     }
@@ -55,16 +56,16 @@ public final class GenerateTimetablesController {
 
   /** Captures the same request state for generating and validating a later choice. */
   public List<BasketCourse> basket() {
-    return entries.stream().map(entry -> new BasketCourse(entry.id(),entry.methods())).toList();
+    return entries.stream().map(entry -> new BasketCourse(entry.id(), entry.methods())).toList();
   }
 
   /** Captures on the UI thread and returns a task with its own independent result presenter. */
   public Supplier<GenerateTimetablesPresenter> prepareSearch() {
-    var courses=basket();
-    var baseline=timetable.selections();
+    var courses = basket();
+    var baseline = timetable.selections();
     return () -> {
-      var presenter=new GenerateTimetablesPresenter();
-      generate.execute(courses,baseline,presenter);
+      var presenter = new GenerateTimetablesPresenter();
+      generate.execute(courses, baseline, presenter);
       return presenter;
     };
   }
