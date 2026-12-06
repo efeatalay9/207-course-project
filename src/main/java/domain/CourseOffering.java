@@ -153,6 +153,11 @@ public record CourseOffering(
         ComponentRequirements.unknown());
   }
 
+  /** Returns whether published asynchronous delivery explains the absence of scheduled classes. */
+  public boolean isUnscheduledAsynchronous(Section section) {
+    return section.meetings().isEmpty() && details.asynchronousSections().contains(section.name());
+  }
+
   /**
    * Finds a section by its exact name within this offering.
    *

@@ -46,9 +46,7 @@ public record TimetableOption(
     static Slot from(CourseOffering offering, Section section) {
       String label = offering.code() + " " + section.name();
       List<String> warnings = new ArrayList<>();
-      boolean async =
-          offering.details().asynchronousSections().contains(section.name())
-              && section.meetings().isEmpty();
+      boolean async = offering.isUnscheduledAsynchronous(section);
       if ((!async && (section.meetings().isEmpty() || section.timeToBeAnnounced() != StatusFlag.NO))
           || section.meetings().stream().anyMatch(m -> !weekly(m))) {
         warnings.add(label + " has unpublished times or a non-weekly meeting pattern.");

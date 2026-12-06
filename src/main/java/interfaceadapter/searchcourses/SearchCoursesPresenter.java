@@ -95,7 +95,10 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
         }
 
         if (section.meetings().isEmpty()) {
-          meetingDetails.append("No scheduled meeting times available.\n");
+          meetingDetails.append(
+              section.asynchronous()
+                  ? "Online asynchronous. No scheduled class meetings.\n"
+                  : "No scheduled meeting times available.\n");
         }
 
         SectionChoice choice =
@@ -150,31 +153,31 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
       text.append("No section information available.\n");
     }
     for (OfferingResult.SectionResult section : offering.sections()) {
-      appendSection(text, section, false);
+      appendSection(text, section);
     }
     return text.toString().stripTrailing();
   }
 
   // Unknown times and cancellation remain visible even when other meetings are known.
   /** Appends the published timetable and links for one section. */
-  public static void appendSection(
-      StringBuilder text, OfferingResult.SectionResult section, boolean asynchronous) {
+  public static void appendSection(StringBuilder text, OfferingResult.SectionResult section) {
     text.append("\n  ")
         .append(section.name())
         .append(" — ")
         .append(teachingMethod(section.teachingMethod()))
         .append('\n');
     appendCancellation(text, section.cancelled(), "  Section");
-    if (section.timeToBeAnnounced() == StatusFlag.YES) {
+    if (section.asynchronous()) {
+      text.append(
+          "    No scheduled class meetings (online asynchronous). Check the course outline for"
+              + " assessments.\n");
+    } else if (section.timeToBeAnnounced() == StatusFlag.YES) {
       text.append("    Times to be announced (TBA).\n");
     } else if (section.timeToBeAnnounced() == StatusFlag.UNKNOWN) {
       text.append("    TBA status unknown.\n");
     }
-    if (section.meetings().isEmpty()) {
-      text.append(
-          asynchronous
-              ? "    No scheduled class meetings (online asynchronous).\n"
-              : "    Meeting times unknown; do not assume this section fits your schedule.\n");
+    if (section.meetings().isEmpty() && !section.asynchronous()) {
+      text.append("    Meeting times unknown; do not assume this section fits your schedule.\n");
     }
     for (OfferingResult.MeetingResult meeting : section.meetings()) {
       text.append("    ")

@@ -5,6 +5,7 @@ import domain.CourseDetails;
 import domain.StatusFlag;
 import interfaceadapter.searchcourses.SearchCoursesPresenter;
 import java.util.List;
+import usecase.coursedetails.PublishedText;
 import usecase.coursedetails.ViewCourseDetailsOutputBoundary;
 import usecase.searchcourses.OfferingResult;
 
@@ -36,23 +37,39 @@ public final class ViewCourseDetailsPresenter implements ViewCourseDetailsOutput
   @Override
   public void present(
       OfferingResult offering, CourseDetails details, ComponentRequirements requirements) {
-    String title = offering.code() + " — " + offering.title();
+    String title =
+        offering.title().isBlank() ? offering.code() : offering.code() + " — " + offering.title();
     StringBuilder text =
         new StringBuilder(title)
             .append("\nCampus: ")
-            .append(offering.campus())
+            .append(offering.campus().isBlank() ? "Not published" : offering.campus())
             .append("\nSession: ")
             .append(
-                String.join(
-                    ", ",
-                    offering.sessions().stream().map(SearchCoursesPresenter::session).toList()))
-            .append(" · ")
-            .append(offering.termDesignation())
+                offering.sessions().isEmpty()
+                    ? "Not published"
+                    : String.join(
+                        ", ",
+                        offering.sessions().stream().map(SearchCoursesPresenter::session).toList()))
+            .append(offering.termDesignation().isBlank() ? "" : " · " + offering.termDesignation())
             .append('\n');
     if (offering.cancelled() == StatusFlag.YES) {
       text.append("This offering is cancelled.\n");
     }
     appendFields(text, details.course());
+    if (details.course().stream().noneMatch(field -> field.label().equals("Prerequisites"))) {
+      offering
+          .prerequisiteText()
+          .map(PublishedText::plain)
+          .filter(value -> !value.isBlank())
+          .ifPresent(value -> text.append("Prerequisites: ").append(value).append('\n'));
+    }
+    for (String rawNote : offering.prerequisiteNotes()) {
+      String note = PublishedText.plain(rawNote);
+      if (!note.isBlank()
+          && details.course().stream().noneMatch(field -> field.value().equals(note))) {
+        text.append("Course note: ").append(note).append('\n');
+      }
+    }
     text.append(
         "\n"
             + "Availability is from this catalogue. Enrolment notes and controls still apply."
@@ -61,8 +78,7 @@ public final class ViewCourseDetailsPresenter implements ViewCourseDetailsOutput
       text.append("\nNo section information has been published.");
     }
     for (var section : offering.sections()) {
-      SearchCoursesPresenter.appendSection(
-          text, section, details.asynchronousSections().contains(section.name()));
+      SearchCoursesPresenter.appendSection(text, section);
       appendFields(text, details.sections().getOrDefault(section.name(), List.of()));
     }
     List<String> methods =

@@ -35,7 +35,7 @@ public record OfferingResult(
     List<SectionResult> sections =
         offering.sections().stream()
             .sorted(Comparator.comparing(Section::name))
-            .map(OfferingResult::sectionResult)
+            .map(section -> sectionResult(section, offering.isUnscheduledAsynchronous(section)))
             .toList();
     return new OfferingResult(
         offering.id(),
@@ -51,7 +51,7 @@ public record OfferingResult(
   }
 
   // Copy one section, keeping its meeting order independent of the storage adapter's order.
-  private static SectionResult sectionResult(Section section) {
+  private static SectionResult sectionResult(Section section, boolean asynchronous) {
     List<MeetingResult> meetings =
         section.meetings().stream()
             .sorted(
@@ -75,7 +75,8 @@ public record OfferingResult(
         section.cancelled(),
         section.timeToBeAnnounced(),
         meetings,
-        links);
+        links,
+        asynchronous);
   }
 
   // Preserve typed time and recurrence data for any future graphical or textual renderer.
@@ -97,7 +98,8 @@ public record OfferingResult(
       StatusFlag cancelled,
       StatusFlag timeToBeAnnounced,
       List<MeetingResult> meetings,
-      List<LinkResult> links) {
+      List<LinkResult> links,
+      boolean asynchronous) {
     /** Captures the meetings and links as immutable lists. */
     public SectionResult {
       meetings = List.copyOf(meetings);
