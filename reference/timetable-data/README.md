@@ -4,26 +4,26 @@ The [September 5, 2026 Timetable Builder archive](../../uoft-ttb-raw-catalogue-2
 
 | File | Contents and use |
 | --- | --- |
-| [walking.json](walking.json) | Routed campus-building distance and estimated walking time. Index it once in a small Java adapter. |
+| [walking.json](walking.json) | Routed campus-building distance and estimated walking time. The Java route gateway indexes pairs at load time. |
 | [catalogue-edge-cases.json](catalogue-edge-cases.json) | Curated source evidence for 79 offerings, grouped by identity/topics, component links, dates and delivery, availability, academic rules, administrative obligations, and credits. Includes the raw record fields, page references, and divisional legends/indicators. |
 | [catalogue-audit-counts.json](catalogue-audit-counts.json) | Whole-corpus scan counts and pattern categories. A matched text pattern is a candidate for inspection. |
 | [prerequisite prototype](../prerequisites/README.md) | Generated course-level rule file, reproducible compiler, and Java test harness. |
 
 ## Catalogue capture and joining data
 
-The public official builder returned 409 pages on September 5, 2026, between 05:03 and 05:09 Toronto time. It contained **8,172 offerings, 7,094 distinct codes, 23,733 sections, and 26,548 meeting records** across eight divisions. IDs were unique in that capture. Fall 2026, Winter 2027, and full-year were advertised. Supporting Summer is still part of the product when a catalogue contains it.
+The public official builder returned 409 pages on September 5, 2026, between 05:03 and 05:09 Toronto time. It contained **8,172 offerings, 7,094 distinct codes, 23,733 sections, and 26,548 meeting records** across eight divisions. IDs were unique in that capture. Fall 2026, Winter 2027, and full-year were advertised. Live search uses the sessions advertised by the current service. Calendar export supplies dates for fall and winter.
 
 | Read from the raw catalogue | Meaning in the app |
 | --- | --- |
 | Offering `id`, `code`, `sectionCode`, `sessions`, `campus`, `faculty` | Use `id` for identity. The course-level `sectionCode` identifies an offering variant and can have numbered forms such as F2. Use actual sessions and campus fields. One course code can have multiple offerings and topics. |
 | `cmCourseInfo` and `notes` | Display published text for description, prerequisites, corequisites, exclusions, preparation, and requirements. A note can modify a rule for a particular class, term, program, or year. |
-| `minCredit`, `maxCredit`, published breadth and distribution values | Preserve the source amounts/categories and allow an observed credit drop-down. Course letters are insufficient to infer all credit values. |
+| `minCredit`, `maxCredit`, published breadth and distribution values | The offering details display published credits and categories. Course letters are insufficient to infer all credit values. |
 | Section `name`, `teachMethod`, `sectionNumber`, subtitle/topic and `linkedMeetingSections` | Identifier within an offering, component type, the exact IDs selected by linkage, and a possible academically different topic. |
 | `primaryTeachMethod`, `openLimitInd`, `cancelInd`, `currentEnrolment`, `maxEnrolment`, `currentWaitlist`, `waitlistInd` | Distinguish the primary section, registration closure, cancellation, reported capacity, and waitlist support. Enrolment group controls can change who may use an opening. |
 | `meetingTimes`, `start.day`, `millisofday`, `sessionCode`, `repetition`, `repetitionTime`, `tbaInd`, delivery mode | Keep the valid timed meetings and express uncertainty about incomplete times and occurrence dates. Monday=1, Sunday=7. Use full days and Toronto local time. |
 | `meetingTimes[].building.buildingCode` and map link | Join on actual campus plus building code. Keep the code separate from room display text. Unknown building codes and absent routes are legitimate states. |
 
-Continue to use `offeringId + sectionName` in the current Java model because raw section names are unique within each selected offering. When an archived selection cannot resolve, display its saved identity and allow correction. A fallback offering identity needs sessions, division or campus, course code, and the exact variant. Match exact teaching method and section number for published linked references.
+Continue to use `offeringId + sectionName` in the current Java model because raw section names are unique within each selected offering. When an archived selection cannot resolve, display its saved identity and allow correction. A course code alone cannot distinguish offerings. Match exact teaching method and section number for published linked references.
 
 ## Walking data you can use directly
 
@@ -52,6 +52,8 @@ Retain a single row per unordered pair and index it in both directions or under 
 
 ## Representative catalogue cases for tests
 
+This is an inventory of source-data situations. The examples describe what the *catalogue* can contain. The [final specification](../../docs/project-specification.md) and [implementation guide](../../docs/implementation-guide.md) describe what the desktop handles.
+
 These are examples from the captured data. A course's current offering may have changed. Use the included evidence or the existing raw archive to build small test fixtures, and express ambiguity as a data result in the Java app.
 
 | Example or source condition | Why it matters |
@@ -72,4 +74,4 @@ These are examples from the captured data. A course's current offering may have 
 | Courses with alternate eligibility dates, admissions, aggregate credit or grade rules, and topic limits | Preserve clauses and their effective dates. Use the static predicate language for supported rules and review other conditions. |
 | Variable credits and unusual course codes | Preserve what the source publishes. Broader prerequisites and filters cannot assume only conventional half/full-year codes. |
 
-The raw data contains rich notes and explicit structured fields. A shared Java parser should keep source values distinct, test small focused cases, and use the text as review evidence for conditions the app cannot confirm. The [implementation guide](../../docs/implementation-guide.md) gives the Java-facing behaviour.
+The raw data contains rich notes and explicit structured fields. The shared Java parser keeps published fields and notes for inspection. The app uses small focused fixtures for regression tests. The [implementation guide](../../docs/implementation-guide.md) gives the Java-facing behaviour.
