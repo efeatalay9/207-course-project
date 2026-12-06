@@ -72,7 +72,7 @@ To get oriented in the current checkout, run `./test.sh` and open `./run.sh --sa
 | Efe Atalay | UC-11 Compare Generated Timetables | UC-09 Manage the Course Plan and UC-10 Generate a Timetable |
 | Leon Ren | UC-13 Replace a Section That Filled Up | UC-12 Save and Open a Plan, UC-14 Share a Timetable, and UC-15 Export or Print a Timetable |
 
-A contribution check of the merged code and GitHub PRs guided these assignments. Matthew and Vincent already built the two largest Java slices, so their first targets extend their existing screens. Jingyan already built section addition and can add the academic check to the same offering view. Efe's catalogue setup and draft live API are the foundation for his next full scheduling use case. Leon gets **Save and Open Plan first** as an independent end-to-end feature, with replacement next. Efe and Leon should get substantive feature work into review early in this pass. [Contribution evidence by teammate](repository-audit.md#contribution-evidence-for-assignments)
+A contribution check of the merged code and GitHub PRs guided these assignments. Matthew and Vincent already built the two largest Java slices, so their first targets extend their existing screens. Jingyan already built section addition and can add the academic check to the same offering view. Efe's catalogue setup and draft live API are the foundation for his next full scheduling use case. Leon gets **Save and Open Plan first** as an independent end-to-end feature, with replacement next. Efe and Leon should get substantive feature work into review early in this pass. [Contribution evidence by teammate](https://github.com/efeatalay9/207-course-project/blob/2671a134bdf54bef9ddd35c12b8bcd3e0c114041/docs/repository-audit.md#contribution-evidence-for-assignments)
 
 A lead writes most of the interactor, its boundaries and request/response types, controller, presenter, and the Swing trigger and update for their use case. Each lead tests both successful and alternate outcomes. Collaborate on shared classes through review. A member can lead more than one related use case. [Course implementation checklist](project-expectations.md#how-to-implement-a-use-case)
 
@@ -410,7 +410,7 @@ These are proposed team targets for the November 27 checkpoint. Each lead owns t
 
 ## Timeline and completion evidence
 
-Dates use Toronto local time. Course dates and requested outcomes are from the published timeline and lab instructions. Suggested work between them reflects the November 24 baseline. Check the team's agreement, the actual PR record, and TA feedback to update the statuses. [Course timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2) · [Lab requirements](quercus-project-guide.md) · [Repository audit](repository-audit.md)
+Dates use Toronto local time. Course dates and requested outcomes are from the published timeline and lab instructions. Suggested work between them reflects the November 24 baseline. Check the team's agreement, the actual PR record, and TA feedback to update the statuses. [Course timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2) · [Lab requirements](quercus-project-guide.md) · [Repository audit](https://github.com/efeatalay9/207-course-project/blob/2671a134bdf54bef9ddd35c12b8bcd3e0c114041/docs/repository-audit.md)
 
 | Date | Course checkpoint | Team work and evidence |
 | --- | --- | --- |
