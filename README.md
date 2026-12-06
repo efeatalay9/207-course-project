@@ -64,7 +64,7 @@ From the repository root, use a **full JDK 17**. The Maven wrapper downloads dep
 ./test.sh                             # JUnit and compiled dependency checks
 ```
 
-Leon Ren configured Maven to use CSC207’s `google_checks.xml` rules. Run `./mvnw validate` to check production and test code. [Checkstyle setup, PR #33](https://github.com/efeatalay9/207-course-project/pull/33)
+Leon Ren made Checkstyle run automatically during Maven builds and added Spotless for on-demand Java formatting. Run `./mvnw validate` to check production and test code, or `./mvnw spotless:check` to check formatting. [Automatic checks and Spotless, PR #33](https://github.com/efeatalay9/207-course-project/pull/33)
 
 In IntelliJ, open `pom.xml` as a Maven project and run `app.Main` with the repository root as the working directory. On macOS, the root-level **Run Course Search**, **Run Course Fit Demo** and **Run Tests** launchers provide double-click alternatives.
 
