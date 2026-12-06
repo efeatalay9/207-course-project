@@ -103,8 +103,7 @@ combinations**, so the displayed list is not mistaken for every possible choice.
 **Add this combination** rechecks the exact selected option and adds its missing
 sections together. It preserves existing selections, prevents duplicates, and
 adds nothing if the option is no longer valid. Checking or browsing options does
-not change the timetable. Conflicting sections remain visible and addable through
-the individual **Add to Timetable** action.
+not change the timetable. The individual **Add to Timetable** action accepts overlapping times and checks the selected sections against published lecture, tutorial and practical links.
 
 **Scope:** this UC-05 slice covers selected course meetings, complete linked
 choices, alternative suggestions, and explicit addition of a chosen combination.
@@ -146,10 +145,10 @@ online or unknown locations, and buildings with no estimate are listed but not
 checked. A walk between meetings that do not happen every week is marked
 **not every week**.
 
-### 9. Compare generated timetables (Efe)
+### 9. Compare generated timetables (Efe) — Implemented
 
-As a student, I want to compare valid timetables for my chosen courses so
-I can pick a weekly schedule with fewer awkward gaps.
+As a student, I want to generate complete timetables for the courses I choose,
+see exactly which sections overlap, and pick an option with fewer short breaks.
 
 https://github.com/efeatalay9/207-course-project/issues/10
 
@@ -157,7 +156,7 @@ https://github.com/efeatalay9/207-course-project/issues/10
 
 - **Story 1 — Find course sections**
   - [UC-01 — Find and filter courses](docs/project-plan.md#uc-01-find-and-filter-courses)
-  - [UC-02 — Inspect an offering](docs/project-plan.md#uc-02-inspect-an-offering), for viewing sections and meeting times.
+  - [UC-02 — Inspect an offering](docs/project-plan.md#uc-02-inspect-an-offering), for the full course details, including individual section notes, availability and enrolment controls.
 - **Story 2 — Add a section and view its meeting times**
   - [UC-03 — Preview, add, or lock a section](docs/project-plan.md#uc-03-preview-add-or-lock-a-section), for the Add action.
 - **Story 3 — View and edit my weekly timetable**
@@ -186,7 +185,7 @@ https://github.com/efeatalay9/207-course-project/issues/10
 | Matthew Chen | Course search and overlap warnings | Story 6 · Find courses that fit my timetable (UC-05) | Implemented on this branch; limited rule coverage |
 | Jingyan Lin | Add a section and view its meeting times | Story 7 · Check prerequisites (UC-07) | In Progress |
 | Vincent He | View the weekly grid and remove a section | Story 8 · Check walking time (UC-08) | Implemented |
-| Efe Atalay | Live catalogue integration | Story 9 · Compare generated timetables (UC-11) | Planned |
+| Efe Atalay | Live catalogue integration and full offering details | Story 9 · Generate and choose a timetable (UC-10 and UC-11) | Implemented |
 | Leon Ren | Saved-plan entity and data-access interface | Story 5 · Save and reopen a timetable (UC-12) | In progress |
 
 ### Official planning workflows
@@ -196,9 +195,9 @@ The project plan assigns these workflows to leads and gives each one an acceptan
 | Area | Planned workflow | Status in this build |
 | --- | --- | --- |
 | Find Courses | Code suggestions, code/title/description search, faculty and session selection, official filters, reset, and result navigation | Scoped live exact-code search, term/division selection, and suggestions work. Title/description search and additional filters are planned. |
-| Offering details | See academic requirements, section times, delivery, linkage, availability, enrolment controls, locations, and syllabus links. Preview, add, and lock sections. | Basic section information and addition work. Preview, lock, and remaining metadata are planned. |
+| Offering details | See academic requirements, section times, delivery, linkage, availability, enrolment controls, locations, and syllabus links. Preview, add, and lock sections. | Full details and manual addition are available. The app checks published section links on add. |
 | My Timetable | Inspect and remove sections, view either or both terms, block personal time, and diagnose overlaps | Single-session grid, removal, overlap flags, and hover explanations work. Both-term view, time blocks, and required-component checks are planned. |
-| Course Plan | Build a basket, clear it, and generate using term preferences, fixed sections, and blocked time | Planned |
+| Course Plan | Build a basket, generate combinations and compare weekly schedules | Add or remove offerings, choose components, preview alternatives and apply one to the weekly grid. |
 | Save, share, and export | Reopen saved work, open a shared link on a second installation, print, and export PDF and PNG | Planned |
 
 This build extends the live catalogue and timetable integration from [PR #9](https://github.com/efeatalay9/207-course-project/pull/9) with non-blocking overlap warnings. Earlier audit counts in the documentation refer to explicitly named historical commits.
@@ -215,7 +214,8 @@ This build combines the live catalogue with validated section addition. Students
 | `MeetingTime` | Day, start/end, session, recurrence, location | `day()`, `start()`, `end()`, and `session()` describe the meeting's scheduled time. |
 | `SelectedSection` | Offering ID and section name | `offeringId()` and `sectionName()` identify a section in a specific offering. |
 | `Timetable` | Ordered set of selected sections | `addSection()`, `addSections()`, `removeSection()`, `contains()`, and `selections()` manage chosen sections. Locks and personal blocks are planned. |
-| `CoursePlan` and `AcademicProfile` | Basket and term preferences. Completed course codes and optional grades. | Planned. Stores generation choices and the local facts used in prerequisite checking. |
+| `BasketCourse` | Exact offering ID and selected component types | One basket entry supplies the lectures, tutorials or practicals to generate. The active timetable changes when the student applies an option. |
+| `AcademicProfile` | Completed course codes and optional grades. | Planned storage for the local facts used in prerequisite checking. |
 
 ## API usage and persistence
 
@@ -243,6 +243,25 @@ On macOS, open the checkout in Finder and double-click `Run Course Search.comman
 The double-click app launcher starts live mode, which needs internet. Select a
 term and division first; live suggestions begin after three characters. Offline
 mode retains the complete sorted code index and binary-search suggestions.
+
+### View course details and build a timetable
+
+For a repeatable two-course example, run `./run.sh --offline` and search for **ACT240H1**.
+Select the Fall 2026 offering. **View full course details** shows the course notes, academic requirements
+and published section information. Read the enrolment controls alongside the availability counts.
+
+1. Click **Add to basket**. For an offering with unverified component requirements, read the course notes
+   and confirm which types to include. For ACT240H1, choose Lecture and Tutorial.
+2. Search for **CHM327H1** and add its Fall offering with Lecture and Practical.
+3. Open **Course basket**, then **Generate timetables**. Select an option to see its sections, times,
+   overlaps and short breaks. Sections already on the grid outside the basket stay fixed.
+4. Click **Use this timetable** to apply the displayed option. The existing Save Plan action can save
+   those applied sections. The basket and previews last for the current window.
+
+The search keeps up to 30 complete options. It reports when it reaches its work limit. Among options
+with known schedules, fewer overlapping section pairs come first, followed by fewer 20–75 minute
+breaks on the same day. The preview names clashes even when every option has one. Published section
+links constrain the combinations. Check enrolment restrictions and availability in ACORN.
 
 ### Check prerequisites
 
