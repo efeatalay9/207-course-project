@@ -21,7 +21,14 @@ public final class GenerateTimetablesPresenter implements GenerateTimetablesOutp
 
   /** Describes the search scope and the order in plain language. */
   public String summary() {
-    return result.message()
+    String message = searchMessage();
+    if (!result.unverifiedCourses().isEmpty()) {
+      message +=
+          " Check the published component requirements for "
+              + String.join(", ", result.unverifiedCourses())
+              + ". These choices use the component types you selected.";
+    }
+    return message
         + (result.options().isEmpty()
             ? ""
             : "\nShowing "
@@ -29,6 +36,45 @@ public final class GenerateTimetablesPresenter implements GenerateTimetablesOutp
                 + ". Options with known schedules come first, then fewer overlaps, fewer"
                 + " uncertainties and fewer 20–75 minute breaks. Check enrolment notes and current"
                 + " availability before registering.");
+  }
+
+  private String searchMessage() {
+    var outcome = result.outcome();
+    return switch (outcome.status()) {
+      case COMPLETE ->
+          result.options().isEmpty()
+              ? "No complete combination satisfies the selected components"
+                  + " and published section links."
+              : "Compared all " + result.combinations() + " complete combinations.";
+      case STOPPED ->
+          result.options().isEmpty()
+              ? "Search stopped before finding a complete option. A timetable may still exist."
+              : "Search stopped early. Showing the best complete options found so far.";
+      case EMPTY_BASKET -> "Add at least one course to the basket.";
+      case BASKET_OFFERING_MISSING -> "A basket offering is missing. Search for it again.";
+      case DUPLICATE_COURSE -> "Choose one offering per course.";
+      case OFFERING_CANCELLED -> outcome.courseCode() + " is cancelled.";
+      case NO_COMMON_SESSION -> "Choose offerings with a published session in common.";
+      case INVALID_COMPONENT_TYPES ->
+          "Select the required component types for " + outcome.courseCode() + ".";
+      case NO_USABLE_SECTION ->
+          outcome.courseCode()
+              + " has no usable "
+              + outcome.teachingMethod()
+              + " choice with these component types."
+              + " Check its section links and cancellation status.";
+      case FIXED_SECTION_MISSING ->
+          "An existing timetable section is missing from the catalogue: "
+              + outcome.sectionName()
+              + ".";
+      case FIXED_SECTION_CANCELLED ->
+          outcome.courseCode()
+              + " "
+              + outcome.sectionName()
+              + " on your timetable is cancelled. Remove or replace it before generating.";
+      case CATALOGUE_UNAVAILABLE ->
+          "The catalogue could not be read. Search for the courses again.";
+    };
   }
 
   /** Lists the counts students compare when choosing an option. */

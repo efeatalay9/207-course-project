@@ -10,8 +10,15 @@ public final class ChooseTimetablePresenter implements ChooseTimetableOutputBoun
   public record Feedback(boolean applied, String message) {}
 
   @Override
-  public void present(boolean applied, String message) {
-    feedback = new Feedback(applied, message);
+  public void present(Outcome outcome) {
+    String message =
+        switch (outcome) {
+          case NO_SELECTION -> "Select a generated timetable first.";
+          case STALE_PREVIEW ->
+              "Your basket or timetable has changed. Generate again to keep your edits.";
+          case APPLIED -> "Applied the selected timetable.";
+        };
+    feedback = new Feedback(outcome == Outcome.APPLIED, message);
   }
 
   /** Returns the completed action's feedback. */

@@ -9,6 +9,7 @@ import dataaccess.catalog.JsonCatalogLoader;
 import domain.SelectedSection;
 import domain.Timetable;
 import interfaceadapter.choosetimetable.ChooseTimetableController;
+import interfaceadapter.choosetimetable.ChooseTimetablePresenter.Feedback;
 import interfaceadapter.generatetimetable.GenerateTimetablesController.Entry;
 import java.nio.file.Path;
 import java.util.List;
@@ -35,10 +36,10 @@ class PlanningFlowTest {
     assertEquals("", preview.details(-1));
     assertTrue(grid.selections().isEmpty());
     var choose = new ChooseTimetableController(new ChooseTimetableInteractor(grid), controller);
-    assertFalse(choose.apply(null, 0).applied());
+    assertEquals(new Feedback(false, "Select a generated timetable first."), choose.apply(null, 0));
     assertFalse(choose.apply(preview, 50).applied());
     var expected = preview.result().options().get(3).selections();
-    assertTrue(choose.apply(preview, 3).applied());
+    assertEquals(new Feedback(true, "Applied the selected timetable."), choose.apply(preview, 3));
     assertEquals(expected, grid.selections());
     assertFalse(choose.apply(preview, 4).applied());
   }
@@ -54,7 +55,10 @@ class PlanningFlowTest {
     var choose = new ChooseTimetableController(new ChooseTimetableInteractor(grid), controller);
     var task = controller.prepareSearch();
     grid.addSection(course.id(), "LEC0101");
-    assertFalse(choose.apply(task.get(), 0).applied());
+    assertEquals(
+        new Feedback(
+            false, "Your basket or timetable has changed. Generate again to keep your edits."),
+        choose.apply(task.get(), 0));
     var preview = controller.prepareSearch().get();
     controller.remove(course.id());
     assertFalse(choose.apply(preview, 0).applied());

@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Set;
 import usecase.common.CatalogAccessException;
+import usecase.generatetimetable.GeneratedTimetables.Outcome;
+import usecase.generatetimetable.GeneratedTimetables.Status;
 import usecase.generatetimetable.TimetableOption.Slot;
 import usecase.viewtimetable.OfferingLookup;
 
@@ -40,48 +42,33 @@ public final class GenerateTimetablesInteractor implements GenerateTimetablesInp
     basket = List.copyOf(basket);
     current = List.copyOf(current);
     Search search = new Search();
-    String message;
+    Outcome outcome;
     try {
-      message = prepare(basket, current, search);
+      outcome = prepare(basket, current, search);
     } catch (CatalogAccessException ex) {
-      message = "The catalogue could not be read. Search for the courses again.";
+      outcome = new Outcome(Status.CATALOGUE_UNAVAILABLE);
     }
-    boolean ready = message.isEmpty();
-    if (ready) {
+    List<String> unverifiedCourses = List.of();
+    if (outcome == null) {
       search.visit(0);
-      if (search.stopped) {
-        message =
-            search.best.isEmpty()
-                ? "Search stopped before finding a complete option. A timetable may still exist."
-                : "Search stopped early. Showing the best complete options found so far.";
-      } else if (search.best.isEmpty()) {
-        message =
-            "No complete combination satisfies the selected components and published section"
-                + " links.";
-      } else {
-        message = "Compared all " + search.examined + " complete combinations.";
-      }
-      if (!search.unverified.isEmpty()) {
-        message +=
-            " Check the published component requirements for "
-                + String.join(", ", search.unverified)
-                + ". These choices use the component types you selected.";
-      }
+      outcome = new Outcome(search.stopped ? Status.STOPPED : Status.COMPLETE);
+      unverifiedCourses = search.unverified;
     }
     output.present(
         new GeneratedTimetables(
             basket,
             current,
             search.best.stream().sorted(TimetableOption.BEST_FIRST).toList(),
-            ready && !search.stopped,
             search.examined,
-            message));
+            outcome,
+            unverifiedCourses));
   }
 
-  private String prepare(List<BasketCourse> basket, List<SelectedSection> current, Search search)
+  // Returns a validation failure, or null when all search groups and fixed sections are ready.
+  private Outcome prepare(List<BasketCourse> basket, List<SelectedSection> current, Search search)
       throws CatalogAccessException {
     if (basket.isEmpty()) {
-      return "Add at least one course to the basket.";
+      return new Outcome(Status.EMPTY_BASKET);
     }
     Set<String> ids = new HashSet<>();
     Set<String> codes = new HashSet<>();
@@ -89,13 +76,13 @@ public final class GenerateTimetablesInteractor implements GenerateTimetablesInp
     for (BasketCourse chosen : basket) {
       CourseOffering offering = catalogue.findById(chosen.offeringId()).orElse(null);
       if (offering == null) {
-        return "A basket offering is missing. Search for it again.";
+        return new Outcome(Status.BASKET_OFFERING_MISSING);
       }
       if (!ids.add(offering.id()) || !codes.add(offering.code())) {
-        return "Choose one offering per course.";
+        return new Outcome(Status.DUPLICATE_COURSE);
       }
       if (offering.cancelled() == StatusFlag.YES) {
-        return offering.code() + " is cancelled.";
+        return new Outcome(Status.OFFERING_CANCELLED, offering.code(), "", "");
       }
       if (commonSessions == null) {
         commonSessions = new HashSet<>(offering.sessions());
@@ -103,10 +90,10 @@ public final class GenerateTimetablesInteractor implements GenerateTimetablesInp
         commonSessions.retainAll(offering.sessions());
       }
       if (commonSessions.isEmpty()) {
-        return "Choose offerings with a published session in common.";
+        return new Outcome(Status.NO_COMMON_SESSION);
       }
-      String problem = addGroups(chosen, offering, search);
-      if (!problem.isEmpty()) {
+      Outcome problem = addGroups(chosen, offering, search);
+      if (problem != null) {
         return problem;
       }
     }
@@ -116,28 +103,23 @@ public final class GenerateTimetablesInteractor implements GenerateTimetablesInp
         Section section =
             offering == null ? null : offering.findSection(key.sectionName()).orElse(null);
         if (section == null) {
-          return "An existing timetable section is missing from the catalogue: "
-              + key.sectionName()
-              + ".";
+          return new Outcome(Status.FIXED_SECTION_MISSING, "", key.sectionName(), "");
         }
         if (offering.cancelled() == StatusFlag.YES || section.cancelled() == StatusFlag.YES) {
-          return offering.code()
-              + " "
-              + section.name()
-              + " on your timetable is cancelled. Remove or replace it before generating.";
+          return new Outcome(Status.FIXED_SECTION_CANCELLED, offering.code(), section.name(), "");
         }
         search.chosen.add(Slot.from(offering, section));
       }
     }
-    return "";
+    return null;
   }
 
-  private static String addGroups(BasketCourse course, CourseOffering offering, Search search) {
+  private static Outcome addGroups(BasketCourse course, CourseOffering offering, Search search) {
     Set<String> methods = new HashSet<>(course.methods());
     if (methods.isEmpty()
         || methods.size() != course.methods().size()
         || !methods.containsAll(offering.requirements().requiredMethods())) {
-      return "Select the required component types for " + offering.code() + ".";
+      return new Outcome(Status.INVALID_COMPONENT_TYPES, offering.code(), "", "");
     }
     if (!offering.requirements().verified()) {
       search.unverified.add(offering.code());
@@ -159,15 +141,11 @@ public final class GenerateTimetablesInteractor implements GenerateTimetablesInp
               .map(s -> Slot.from(offering, s))
               .toList();
       if (choices.isEmpty()) {
-        return offering.code()
-            + " has no usable "
-            + method
-            + " choice with these component types. Check its section links and cancellation"
-            + " status.";
+        return new Outcome(Status.NO_USABLE_SECTION, offering.code(), "", method);
       }
       search.groups.add(choices);
     }
-    return "";
+    return null;
   }
 
   // All mutable search state is local to this request, including its bounded result queue.

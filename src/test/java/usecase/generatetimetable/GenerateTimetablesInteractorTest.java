@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import usecase.common.CatalogAccessException;
+import usecase.generatetimetable.GeneratedTimetables.Outcome;
+import usecase.generatetimetable.GeneratedTimetables.Status;
 import usecase.viewtimetable.OfferingLookup;
 
 class GenerateTimetablesInteractorTest {
@@ -88,7 +90,7 @@ class GenerateTimetablesInteractorTest {
     assertEquals(2, result.options().get(1).shortGaps());
     assertEquals(List.of("FIX LEC0001 and A LEC0001"), result.options().get(2).conflicts());
     assertEquals(grid, result.baseline());
-    assertTrue(result.message().contains("component requirements"));
+    assertEquals(List.of("A", "B"), result.unverifiedCourses());
   }
 
   @Test
@@ -135,7 +137,9 @@ class GenerateTimetablesInteractorTest {
     var result = solve(generate, baskets, List.of());
     assertEquals(1, result.combinations());
     assertEquals(2, result.options().get(0).selections().size());
-    assertTrue(solve(generate, List.of(pick("A", "LEC")), List.of()).options().isEmpty());
+    assertEquals(
+        new Outcome(Status.INVALID_COMPONENT_TYPES, "A", "", ""),
+        solve(generate, List.of(pick("A", "LEC")), List.of()).outcome());
   }
 
   @Test
@@ -158,7 +162,8 @@ class GenerateTimetablesInteractorTest {
             new GenerateTimetablesInteractor(lookup(a)),
             basket,
             List.of(new SelectedSection("missing", "LEC")));
-    assertTrue(missing.message().contains("missing"));
+    assertEquals(new Outcome(Status.FIXED_SECTION_MISSING, "", "LEC", ""), missing.outcome());
+    assertTrue(missing.unverifiedCourses().isEmpty());
     assertFalse(missing.exhaustive());
   }
 
@@ -174,13 +179,14 @@ class GenerateTimetablesInteractorTest {
         new GenerateTimetablesInteractor(
             lookup(course("A", active), cancelledCourse, course("FIX", cancelledSection)));
     var direct = solve(generator, List.of(pick("OLD", "LEC")), List.of());
-    assertTrue(direct.message().contains("OLD is cancelled"));
+    assertEquals(new Outcome(Status.OFFERING_CANCELLED, "OLD", "", ""), direct.outcome());
     for (String id : List.of("OLD", "FIX")) {
       var kept = List.of(new SelectedSection(id, "LEC0101"));
       var result = solve(generator, List.of(pick("A", "LEC")), kept);
       assertTrue(result.options().isEmpty());
       assertEquals(kept, result.baseline());
-      assertTrue(result.message().contains(id + " LEC0101 on your timetable is cancelled"));
+      assertEquals(
+          new Outcome(Status.FIXED_SECTION_CANCELLED, id, "LEC0101", ""), result.outcome());
     }
   }
 
@@ -202,14 +208,15 @@ class GenerateTimetablesInteractorTest {
     var limited = solve(new GenerateTimetablesInteractor(catalogue, 1, 3), basket, List.of());
     assertFalse(limited.exhaustive());
     assertTrue(limited.options().isEmpty());
-    assertTrue(limited.message().contains("before finding a complete option"));
+    assertEquals(Status.STOPPED, limited.outcome().status());
     var generator = new GenerateTimetablesInteractor(catalogue);
     var exhausted = solve(generator, basket, List.of());
     assertTrue(exhausted.exhaustive());
     assertTrue(exhausted.options().isEmpty());
-    assertTrue(exhausted.message().contains("No complete combination"));
-    assertTrue(
-        solve(generator, List.of(pick("A", "PRA")), List.of()).message().contains("no usable PRA"));
+    assertEquals(Status.COMPLETE, exhausted.outcome().status());
+    assertEquals(
+        new Outcome(Status.NO_USABLE_SECTION, "A", "", "PRA"),
+        solve(generator, List.of(pick("A", "PRA")), List.of()).outcome());
   }
 
   @Test
@@ -270,17 +277,11 @@ class GenerateTimetablesInteractorTest {
         new CourseOffering(
             "B", "B", "", "", List.of("20271"), "S", StatusFlag.NO, List.of(section("LEC0201")));
     var gen = new GenerateTimetablesInteractor(lookup(a, b));
-    for (var basket :
-        List.of(
-            List.<BasketCourse>of(),
-            List.of(pick("A", "LEC"), pick("A", "LEC")),
-            List.of(pick("A", "LEC"), pick("B", "LEC")),
-            List.of(pick("missing", "LEC")),
-            List.of(pick("A", "PRA")))) {
-      var result = solve(gen, basket, List.of());
-      assertTrue(result.options().isEmpty());
-      assertFalse(result.message().isEmpty());
-    }
+    assertRejected(gen, List.of(), Status.EMPTY_BASKET);
+    assertRejected(gen, List.of(pick("A", "LEC"), pick("A", "LEC")), Status.DUPLICATE_COURSE);
+    assertRejected(gen, List.of(pick("A", "LEC"), pick("B", "LEC")), Status.NO_COMMON_SESSION);
+    assertRejected(gen, List.of(pick("missing", "LEC")), Status.BASKET_OFFERING_MISSING);
+    assertRejected(gen, List.of(pick("A", "PRA")), Status.NO_USABLE_SECTION);
     var unavailable =
         solve(
             new GenerateTimetablesInteractor(
@@ -289,6 +290,14 @@ class GenerateTimetablesInteractorTest {
                 }),
             List.of(pick("A", "LEC")),
             List.of());
-    assertTrue(unavailable.message().contains("catalogue"));
+    assertEquals(Status.CATALOGUE_UNAVAILABLE, unavailable.outcome().status());
+  }
+
+  private void assertRejected(
+      GenerateTimetablesInteractor generator, List<BasketCourse> basket, Status expected) {
+    var result = solve(generator, basket, List.of());
+    assertEquals(expected, result.outcome().status());
+    assertTrue(result.options().isEmpty());
+    assertFalse(result.exhaustive());
   }
 }
