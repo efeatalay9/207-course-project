@@ -109,7 +109,7 @@ Each entry gives the student’s goal, the action that starts it, the expected r
 
 **Extensions**
 
-- **1a.** A missing or cancelled selection cannot be added. A duplicate leaves the list as it was.
+- **1a.** If the app cannot find my section, it asks me to search for the course again. It reports a cancelled section separately. Adding a duplicate keeps a single selection.
 - **1b.** If the offering’s published links rule out a pairing, the app names the section on my timetable that is incompatible with my choice.
 - **2a.** I can deliberately add overlapping or TBA sections.
 
@@ -140,6 +140,7 @@ Each entry gives the student’s goal, the action that starts it, the expected r
 **Extensions**
 
 - **1a.** An empty timetable invites a first selection. A section with an unpublished time remains in the list. The list labels a confirmed asynchronous section with no scheduled meetings **Online asynchronous**.
+- **1b.** If the app cannot find a selected section in the loaded course data, its name stays in the list. A note identifies the section and asks me to search for the course again.
 - **3a.** I can finish after reviewing the timetable. If I request removal after the selection disappears, the other sections stay in place.
 
 **Acceptance example** — Put CSC108H1 LEC0101 and the conflicting CSC148H1 TUT0101 from the overlap fixture on the grid. Both meetings are visible. Remove the tutorial. The lecture remains and its warning about that tutorial clears.
@@ -320,7 +321,7 @@ Each entry gives the student’s goal, the action that starts it, the expected r
 
 - **1a.** An empty timetable gives me a message. Cancelling the chooser or a failed write leaves my working timetable intact.
 - **2a.** If the file is malformed or its version is unsupported, opening it leaves my current timetable intact.
-- **3a.** A missing or unverified section retains its saved identifier. I can inspect or remove it. Basket drafts, generated alternatives and grades last only for the running session.
+- **3a.** If the app cannot find a saved section, it keeps the saved label or identifier on my timetable. If the catalogue cannot be reached, it tells me the check failed. I can inspect or remove either selection. Basket drafts, generated alternatives and grades last only for the running session.
 
 **Acceptance example** — Save a four-section timetable, close the app, restart in the same catalogue mode and reopen the file. The same four choices return. Then try opening an invalid file and confirm the four selections remain.
 

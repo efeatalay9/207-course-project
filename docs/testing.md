@@ -4,7 +4,7 @@ Use a full JDK 17 and run commands at the root of the checkout. The Maven wrappe
 
 ## Measured build
 
-The verification run on December 5, 2026 used JDK 17.0.15 and the final PR revision, `be61ffd`. The merge commit on `main`, `6aecece`, contains identical files. Leon’s earlier review at `6729ea5` recorded 393 passing tests on JDK 21. The presenter change added six tests covering how the app applies a selected timetable and presents generation results. [Merged PR #50](https://github.com/efeatalay9/207-course-project/pull/50) · [Leon’s review](https://github.com/efeatalay9/207-course-project/pull/50#pullrequestreview-6208021205)
+The verification run on December 5, 2026 used JDK 17.0.15 and the final revision of PR #50, `be61ffd`. The merge commit on `main`, `6aecece`, contains identical files. Leon’s earlier review at `6729ea5` recorded 393 passing tests on JDK 21. The presenter change added six tests covering how the app applies a selected timetable and presents generation results. [Merged PR #50](https://github.com/efeatalay9/207-course-project/pull/50) · [Leon’s review](https://github.com/efeatalay9/207-course-project/pull/50#pullrequestreview-6208021205)
 
 | Check | Recorded result |
 | --- | --- |
@@ -14,6 +14,8 @@ The verification run on December 5, 2026 used JDK 17.0.15 and the final PR revis
 | JaCoCo Use Case line coverage (all `usecase` packages) | **1,525/1,525** lines. These counts measure executed lines. Assertions and alternate scenarios provide separate evidence of behaviour. |
 | Spotless formatting check, invoked separately | **68 of 284** Java files differ from the configured formatter. All ten Java files touched for the review pass Spotless. |
 | Live Java gateway, checked separately at `6729ea5` | Three sessions and eight divisions. Fall 2026 Arts & Science CSC108H1 returned one offering with ten sections. |
+
+Maven verified and packaged the catalogue lookup fix on December 6 using JDK 17.0.15. All 399 tests passed, including the compiled dependency check. The run reproduced the Entity and Use Case coverage above, and Checkstyle reported zero violations with the default settings. [Tested revision](https://github.com/efeatalay9/207-course-project/commit/ff7d579407c0222342840b7ae982942a21317092)
 
 ## Style and coverage work
 
