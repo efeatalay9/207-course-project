@@ -56,6 +56,7 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
         response.offerings().stream().map(this::offering).collect(Collectors.joining("\n\n"));
 
     List<SectionChoice> choices = new ArrayList<>();
+    java.util.Map<String, String> labels = new java.util.LinkedHashMap<>();
 
     for (OfferingResult offering : response.offerings()) {
       List<String> formattedSessions = new ArrayList<>();
@@ -65,6 +66,15 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
       }
 
       String sessions = String.join(", ", formattedSessions);
+      labels.put(
+          offering.id(),
+          offering.code()
+              + " · "
+              + offering.campus()
+              + " · "
+              + sessions
+              + " · "
+              + offering.termDesignation());
 
       for (OfferingResult.SectionResult section : offering.sections()) {
         String label =
@@ -85,7 +95,10 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
         }
 
         if (section.meetings().isEmpty()) {
-          meetingDetails.append("No scheduled meeting times available.\n");
+          meetingDetails.append(
+              section.asynchronous()
+                  ? "Online asynchronous. No scheduled class meetings.\n"
+                  : "No scheduled meeting times available.\n");
         }
 
         SectionChoice choice =
@@ -110,7 +123,8 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
             heading,
             details,
             choices,
-            response.offerings().stream().map(OfferingResult::id).toList()));
+            response.offerings().stream().map(OfferingResult::id).toList(),
+            labels));
   }
 
   // Sessions identify actual calendar periods; F/S designations can also occur in summer.
@@ -129,7 +143,7 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
                 offering.sessions().isEmpty()
                     ? "Unknown"
                     : offering.sessions().stream()
-                        .map(this::session)
+                        .map(SearchCoursesPresenter::session)
                         .collect(Collectors.joining(", ")))
             .append("\nOffering ID: ")
             .append(offering.id())
@@ -145,19 +159,24 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
   }
 
   // Unknown times and cancellation remain visible even when other meetings are known.
-  private void appendSection(StringBuilder text, OfferingResult.SectionResult section) {
+  /** Appends the published timetable and links for one section. */
+  public static void appendSection(StringBuilder text, OfferingResult.SectionResult section) {
     text.append("\n  ")
         .append(section.name())
         .append(" — ")
         .append(teachingMethod(section.teachingMethod()))
         .append('\n');
     appendCancellation(text, section.cancelled(), "  Section");
-    if (section.timeToBeAnnounced() == StatusFlag.YES) {
+    if (section.asynchronous()) {
+      text.append(
+          "    No scheduled class meetings (online asynchronous). Check the course outline for"
+              + " assessments.\n");
+    } else if (section.timeToBeAnnounced() == StatusFlag.YES) {
       text.append("    Times to be announced (TBA).\n");
     } else if (section.timeToBeAnnounced() == StatusFlag.UNKNOWN) {
       text.append("    TBA status unknown.\n");
     }
-    if (section.meetings().isEmpty()) {
+    if (section.meetings().isEmpty() && !section.asynchronous()) {
       text.append("    Meeting times unknown; do not assume this section fits your schedule.\n");
     }
     for (OfferingResult.MeetingResult meeting : section.meetings()) {
@@ -186,7 +205,7 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
   }
 
   // Unknown flags remain unknown instead of implying an active offering or section.
-  private void appendCancellation(StringBuilder text, StatusFlag flag, String subject) {
+  private static void appendCancellation(StringBuilder text, StatusFlag flag, String subject) {
     if (flag == StatusFlag.YES) {
       text.append(subject).append(" CANCELLED.\n");
     } else if (flag == StatusFlag.UNKNOWN) {
@@ -195,7 +214,7 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
   }
 
   // Do not infer exact dates for alternate-week or manual recurrence patterns.
-  private String recurrence(OfferingResult.MeetingResult meeting) {
+  private static String recurrence(OfferingResult.MeetingResult meeting) {
     if (meeting.repetition().equals("WEEKLY")
         && meeting.repetitionPattern().equals("ONCE_A_WEEK")) {
       return "Weekly";
@@ -212,7 +231,8 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
   }
 
   // Session codes use a four-digit year followed by a month; retain unrecognized codes.
-  private String session(String code) {
+  /** Formats a source session code as its start month and year. */
+  public static String session(String code) {
     if (code.matches("[0-9]{5,6}")) {
       try {
         YearMonth month =
@@ -227,7 +247,7 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
   }
 
   // Keep unfamiliar teaching methods visible for future catalogue changes.
-  private String teachingMethod(String method) {
+  private static String teachingMethod(String method) {
     return switch (method) {
       case "LEC" -> "Lecture";
       case "TUT" -> "Tutorial";
@@ -237,7 +257,7 @@ public final class SearchCoursesPresenter implements SearchCoursesOutputBoundary
   }
 
   // Missing optional text receives a label only at the presentation boundary.
-  private String known(String value, String fallback) {
+  private static String known(String value, String fallback) {
     return value.isBlank() ? fallback : value;
   }
 

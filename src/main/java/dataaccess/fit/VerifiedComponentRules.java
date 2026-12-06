@@ -8,6 +8,7 @@ import domain.ComponentRequirements;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -21,11 +22,10 @@ public final class VerifiedComponentRules {
 
   /** Returns a verified rule only when both identity and scheduling evidence still match. */
   public static ComponentRequirements resolve(JsonObject offering) {
-    JsonObject evidence = evidence(offering);
     for (JsonElement element : RULES) {
       JsonObject rule = element.getAsJsonObject();
       if (rule.get("offeringId").equals(offering.get("id"))
-          && rule.getAsJsonObject("evidence").equals(evidence)) {
+          && evidence(rule.getAsJsonObject("evidence")).equals(evidence(offering))) {
         return new ComponentRequirements(
             true,
             strings(rule.getAsJsonArray("required")),
@@ -61,6 +61,9 @@ public final class VerifiedComponentRules {
         sections.add(identity);
       }
     }
+    sections
+        .asList()
+        .sort(Comparator.comparing(section -> section.getAsJsonObject().get("name").getAsString()));
     result.add("sections", sections);
     return result;
   }

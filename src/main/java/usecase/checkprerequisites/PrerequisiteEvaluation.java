@@ -11,21 +11,24 @@ public final class PrerequisiteEvaluation {
   private final String publishedRequirement;
   private final String explanation;
 
-  public PrerequisiteEvaluation(
-      String status, String publishedRequirement, String explanation) {
+  /** Records the outcome alongside the published wording and its explanation. */
+  public PrerequisiteEvaluation(String status, String publishedRequirement, String explanation) {
     this.status = status;
     this.publishedRequirement = publishedRequirement;
     this.explanation = explanation;
   }
 
+  /** Returns the prerequisite outcome. */
   public String status() {
     return status;
   }
 
+  /** Returns the published prerequisite wording. */
   public String publishedRequirement() {
     return publishedRequirement;
   }
 
+  /** Returns the reason for the outcome. */
   public String explanation() {
     return explanation;
   }

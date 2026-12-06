@@ -36,7 +36,7 @@ public final class SectionOverlapChecker implements SectionOverlapCheck {
       Optional<Section> section =
           offering.flatMap(value -> value.findSection(candidate.sectionName()));
       List<Conflict> conflicts = new ArrayList<>();
-      boolean incomplete = section.isEmpty() || unknownTimes(section.get());
+      boolean incomplete = section.isEmpty() || unknownTimes(offering.orElseThrow(), section.get());
       for (SelectedSection existing : selected) {
         // An already-selected section must not conflict with its own meetings.
         if (existing.equals(candidate)) {
@@ -45,7 +45,7 @@ public final class SectionOverlapChecker implements SectionOverlapCheck {
         Optional<CourseOffering> otherOffering = lookup(existing.offeringId(), cache);
         Optional<Section> other =
             otherOffering.flatMap(value -> value.findSection(existing.sectionName()));
-        if (other.isEmpty() || unknownTimes(other.get())) {
+        if (other.isEmpty() || unknownTimes(otherOffering.orElseThrow(), other.get())) {
           incomplete = true;
         }
         if (section.isPresent() && other.isPresent()) {
@@ -66,8 +66,10 @@ public final class SectionOverlapChecker implements SectionOverlapCheck {
     return cache.get(id);
   }
 
-  private boolean unknownTimes(Section section) {
-    // The current domain cannot distinguish truly asynchronous sections from absent meeting data.
+  private boolean unknownTimes(CourseOffering offering, Section section) {
+    if (offering.isUnscheduledAsynchronous(section)) {
+      return false;
+    }
     return section.meetings().isEmpty()
         || section.timeToBeAnnounced() != StatusFlag.NO
         || section.meetings().stream().anyMatch(meeting -> meeting.session().isBlank());

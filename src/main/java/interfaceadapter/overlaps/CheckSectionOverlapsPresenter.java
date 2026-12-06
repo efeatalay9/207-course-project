@@ -42,10 +42,11 @@ public final class CheckSectionOverlapsPresenter implements CheckSectionOverlaps
   public void presentUnavailable() {
     update(
         model.state().sectionChoices().stream()
-            .map(choice ->
-                choice.withWarning(
-                    "[CHECK TIMES] ",
-                    "Overlap check unavailable. You can still add this section; verify its times."))
+            .map(
+                choice ->
+                    choice.withWarning(
+                        "[CHECK TIMES] ",
+                        "Overlap check unavailable. Verify the meeting times before choosing."))
             .toList());
   }
 
@@ -55,6 +56,7 @@ public final class CheckSectionOverlapsPresenter implements CheckSectionOverlaps
             model.state().heading(),
             model.state().details(),
             choices,
-            model.state().offeringIds()));
+            model.state().offeringIds(),
+            model.state().offeringLabels()));
   }
 }

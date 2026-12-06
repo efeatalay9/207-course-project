@@ -5,9 +5,9 @@ public final class CheckPrerequisitesInteractor implements CheckPrerequisitesInp
   private final PrerequisiteEvaluator evaluator;
   private final CheckPrerequisitesOutputBoundary presenter;
 
+  /** Connects the prerequisite evaluator to its presenter. */
   public CheckPrerequisitesInteractor(
-      PrerequisiteEvaluator evaluator,
-      CheckPrerequisitesOutputBoundary presenter) {
+      PrerequisiteEvaluator evaluator, CheckPrerequisitesOutputBoundary presenter) {
     this.evaluator = evaluator;
     this.presenter = presenter;
   }

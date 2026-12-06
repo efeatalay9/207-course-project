@@ -82,7 +82,9 @@ public record ViewTimetableResponse(
   public enum SectionStatus {
     /** The section has at least one known meeting time. */
     SCHEDULED,
-    /** The section exists but has no known meeting times (time TBA or asynchronous). */
+    /** The section is explicitly asynchronous and has no scheduled class meetings. */
+    ASYNCHRONOUS,
+    /** The section exists but its meeting times have not been published. */
     TIME_TBA,
     /** The offering or section is no longer in the catalogue. */
     NOT_FOUND

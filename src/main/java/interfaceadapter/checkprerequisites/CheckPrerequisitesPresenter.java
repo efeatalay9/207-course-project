@@ -7,6 +7,7 @@ import usecase.checkprerequisites.PrerequisiteEvaluation;
 public final class CheckPrerequisitesPresenter implements CheckPrerequisitesOutputBoundary {
   private final CheckPrerequisitesViewModel viewModel;
 
+  /** Writes each evaluation to the prerequisite display model. */
   public CheckPrerequisitesPresenter(CheckPrerequisitesViewModel viewModel) {
     this.viewModel = viewModel;
   }
@@ -24,7 +25,6 @@ public final class CheckPrerequisitesPresenter implements CheckPrerequisitesOutp
       statusText = "No prerequisite listed";
     }
 
-    viewModel.update(
-        statusText, evaluation.publishedRequirement(), evaluation.explanation());
+    viewModel.update(statusText, evaluation.publishedRequirement(), evaluation.explanation());
   }
 }

@@ -192,6 +192,8 @@ public final class ViewTimetablePresenter implements ViewTimetableOutputBoundary
     }
     if (section.status() == SectionStatus.TIME_TBA) {
       label += " · Time TBA";
+    } else if (section.status() == SectionStatus.ASYNCHRONOUS) {
+      label += " · Online asynchronous";
     } else if (section.status() == SectionStatus.NOT_FOUND) {
       label += " · unavailable";
     }

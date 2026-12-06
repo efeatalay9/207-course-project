@@ -19,6 +19,11 @@ import java.util.Optional;
 final class JsonOfferingMapper {
   // Map one offering, ignoring unrelated source fields and retaining scheduling details.
   CourseOffering map(JsonObject source) {
+    return map(source, null);
+  }
+
+  // The live response can supply faculty-specific wording outside the individual course object.
+  CourseOffering map(JsonObject source, JsonElement divisionalIndicators) {
     List<String> sessions = new ArrayList<>();
     for (JsonElement value : array(source, "sessions")) {
       sessions.add(stringValue(value, "session"));
@@ -71,7 +76,8 @@ final class JsonOfferingMapper {
         sections,
         prerequisiteText,
         prerequisiteNotes,
-        VerifiedComponentRules.resolve(source));
+        VerifiedComponentRules.resolve(source),
+        PublishedDetailsMapper.read(source, divisionalIndicators));
   }
 
   // Empty or absent meeting arrays are kept empty, never replaced with invented times.

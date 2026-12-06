@@ -43,7 +43,12 @@ final class SectionChoiceList extends JList<SectionChoice> {
     SectionChoice choice = getModel().getElementAt(index);
     String text = choice.meetingDetails();
     if (!choice.warning().isEmpty()) {
-      text += "\n" + choice.warning() + "\nYou can still add this section.";
+      text +=
+          "\n"
+              + choice.warning()
+              + "\n"
+              + "You can still add overlapping times when the course allows this section"
+              + " combination.";
     }
     return "<html>"
         + text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")

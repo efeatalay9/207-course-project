@@ -118,6 +118,9 @@ public final class ViewTimetableInteractor implements ViewTimetableInputBoundary
     Section found = section.get();
     SectionStatus status =
         found.meetings().isEmpty() ? SectionStatus.TIME_TBA : SectionStatus.SCHEDULED;
+    if (offering.get().isUnscheduledAsynchronous(found)) {
+      status = SectionStatus.ASYNCHRONOUS;
+    }
     sections.add(
         new SelectedSectionResult(
             selection.offeringId(), code, found.name(), found.teachingMethod(), status));

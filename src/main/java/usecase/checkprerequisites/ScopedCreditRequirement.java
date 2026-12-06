@@ -10,6 +10,7 @@ public final class ScopedCreditRequirement {
 
   /** Awarded credit with its subject and level, when known. */
   public record EarnedCourse(String subject, Integer level, BigDecimal credits) {
+    /** Validates the subject, course level and earned credit value. */
     public EarnedCourse {
       if (subject != null && !subject.matches("[A-Z]{3,4}")) {
         throw new IllegalArgumentException("Invalid subject code");

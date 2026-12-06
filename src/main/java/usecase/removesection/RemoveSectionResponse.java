@@ -6,4 +6,4 @@ package usecase.removesection;
  * @param offeringId the offering that owns the section
  * @param sectionName the section name within that offering
  */
-public record RemoveSectionResponse(String offeringId, String sectionName) { }
+public record RemoveSectionResponse(String offeringId, String sectionName) {}

@@ -99,7 +99,7 @@ public final class CourseFitPanel extends JPanel {
       message.setText(
           enabled.isSelected()
               ? "Search for a course to check fit."
-              : "All sections remain visible and addable.");
+              : "All sections are shown. Choose a section to add it.");
       redraw();
       return;
     }
