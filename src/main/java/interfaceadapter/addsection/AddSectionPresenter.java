@@ -28,6 +28,8 @@ public final class AddSectionPresenter implements AddSectionOutputBoundary {
           case NO_SELECTION -> "Choose a section from the search results first.";
           case NOT_FOUND -> "That section is no longer in the catalogue. Search again to refresh"
               + " it.";
+          case INCOMPATIBLE_LINK -> section + " cannot be taken with " + response.linkedConflict()
+              + " according to this offering's section links.";
           case CANCELLED -> section + " has been cancelled.";
           case CATALOGUE_UNAVAILABLE -> "The catalogue is unavailable. Try adding the section"
               + " again.";

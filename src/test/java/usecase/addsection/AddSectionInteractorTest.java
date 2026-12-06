@@ -142,6 +142,27 @@ class AddSectionInteractorTest {
     assertEquals(List.of(new SelectedSection("saved", SECTION_NAME)), timetable.selections());
   }
 
+  @Test
+  void enforcesOneWayLinksInEitherSelectionOrderButAllowsStartingWithEitherSection() {
+    Section good = new Section("LEC0101", "LEC", StatusFlag.NO, StatusFlag.NO, List.of(), List.of());
+    Section other = new Section("LEC0201", "LEC", StatusFlag.NO, StatusFlag.NO, List.of(), List.of());
+    Section lab = new Section("PRA0101", "PRA", StatusFlag.NO, StatusFlag.NO, List.of(),
+        List.of(new domain.LinkedSection("LEC", "0101")));
+    CourseOffering course = new CourseOffering("id", COURSE_CODE, "", "", List.of("20269"), "F",
+        StatusFlag.NO, List.of(good, other, lab));
+    AddSectionInteractor add = interactorWith(course);
+    for (List<Section> order : List.of(List.of(other, lab), List.of(lab, other))) {
+      add.execute(new AddSectionRequest("id", order.get(0).name()));
+      add.execute(new AddSectionRequest("id", order.get(1).name()));
+      assertEquals(AddSectionResponse.Outcome.INCOMPATIBLE_LINK, responses.get(responses.size()-1).outcome());
+      assertEquals(List.of(new SelectedSection("id", order.get(0).name())), timetable.selections());
+      timetable.removeSection("id", order.get(0).name());
+    }
+    add.execute(new AddSectionRequest("id", good.name()));
+    add.execute(new AddSectionRequest("id", lab.name()));
+    assertEquals(2, timetable.selections().size());
+  }
+
   private AddSectionInteractor interactorWith(CourseOffering... offerings) {
     OfferingLookup lookup =
         id -> {

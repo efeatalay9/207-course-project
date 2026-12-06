@@ -2,6 +2,7 @@ package usecase.addsection;
 
 import domain.CourseOffering;
 import domain.Section;
+import domain.SectionLinkage;
 import domain.StatusFlag;
 import domain.Timetable;
 import java.util.Objects;
@@ -57,6 +58,14 @@ public final class AddSectionInteractor implements AddSectionInputBoundary {
       return new AddSectionResponse(Outcome.CANCELLED, offering.code(), section.name());
     }
 
+    for (var selected : timetable.selections()) {
+      if (selected.offeringId().equals(offering.id())
+          && offering.findSection(selected.sectionName())
+              .filter(other -> SectionLinkage.incompatible(offering, section, other)).isPresent()) {
+        return new AddSectionResponse(Outcome.INCOMPATIBLE_LINK, offering.code(), section.name(),
+            selected.sectionName());
+      }
+    }
     boolean added = timetable.addSection(request.offeringId(), section.name());
     Outcome outcome = added ? Outcome.ADDED : Outcome.ALREADY_SELECTED;
     return new AddSectionResponse(outcome, offering.code(), section.name());
