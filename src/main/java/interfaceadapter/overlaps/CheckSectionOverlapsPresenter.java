@@ -55,6 +55,6 @@ public final class CheckSectionOverlapsPresenter implements CheckSectionOverlaps
             model.state().heading(),
             model.state().details(),
             choices,
-            model.state().offeringIds()));
+            model.state().offeringIds(), model.state().offeringLabels()));
   }
 }

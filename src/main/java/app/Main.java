@@ -86,6 +86,9 @@ import usecase.viewtimetable.ViewTimetableInteractor;
 import usecase.walkingtime.CheckWalkingTimeInteractor;
 import usecase.walkingtime.TenMinuteStartAllowance;
 import usecase.walkingtime.WalkingRouteGateway;
+import interfaceadapter.coursedetails.ViewCourseDetailsController;
+import interfaceadapter.coursedetails.ViewCourseDetailsPresenter;
+import usecase.coursedetails.ViewCourseDetailsInteractor;
 import view.ConsoleSearchView;
 import view.PlanMenuBar;
 import view.SearchView;
@@ -304,6 +307,9 @@ public final class Main {
               add,
               timetablePanel,
               filters);
+      ViewCourseDetailsPresenter courseDetails = new ViewCourseDetailsPresenter();
+      desktopView.setCourseDetailsController(new ViewCourseDetailsController(
+          new ViewCourseDetailsInteractor(offeringLookup,courseDetails),courseDetails));
       desktopView.setOverlapController(
           new CheckSectionOverlapsController(
               new CheckSectionOverlapsInteractor(

@@ -4,6 +4,7 @@ import interfaceadapter.addcombination.AddCombinationController;
 import interfaceadapter.addsection.AddSectionController;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
+import interfaceadapter.coursedetails.ViewCourseDetailsController;
 import interfaceadapter.findfit.FindFittingCoursesController;
 import interfaceadapter.findfit.FindFittingCoursesViewModel;
 import interfaceadapter.overlaps.CheckSectionOverlapsController;
@@ -57,6 +58,10 @@ public final class SearchView {
   private final JComboBox<FilterChoice> sessionPicker = new JComboBox<>();
   private final JComboBox<FilterChoice> divisionPicker = new JComboBox<>();
   private final boolean live;
+  private final JComboBox<FilterChoice> offeringPicker = new JComboBox<>();
+  private final JButton detailsButton = new JButton("View full course details");
+  private ViewCourseDetailsController detailsController;
+  private final JPanel offeringActions = new JPanel(new FlowLayout(FlowLayout.LEADING, 5, 0));
   private final JLabel heading = new JLabel();
   private final JTextArea results = new JTextArea();
   private final WeeklyTimetablePanel timetablePanel;
@@ -149,6 +154,23 @@ public final class SearchView {
     } else {
       render();
     }
+  }
+
+  /** Connects the details action to the same catalogue used for searching. */
+  public void setCourseDetailsController(ViewCourseDetailsController controller) {
+    detailsController=controller;
+    detailsButton.addActionListener(event -> {
+      FilterChoice choice = (FilterChoice) offeringPicker.getSelectedItem();
+      if (choice != null) {
+        var page=detailsController.open(choice.code());
+        JTextArea text=new JTextArea(page.text(),24,68);
+        text.setEditable(false);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+        text.setCaretPosition(0);
+        JOptionPane.showMessageDialog(frame,new JScrollPane(text),page.title(),JOptionPane.PLAIN_MESSAGE);
+      }
+    });
   }
 
   /** Connects optional overlap warnings after the composition root creates the search window. */
@@ -316,7 +338,15 @@ public final class SearchView {
   private JPanel resultPanel() {
     JPanel panel = new JPanel(new BorderLayout(8, 8));
     heading.setFont(heading.getFont().deriveFont(Font.BOLD, 16f));
-    panel.add(heading, BorderLayout.NORTH);
+    JPanel top = new JPanel(new BorderLayout(0,4));
+    top.add(heading, BorderLayout.NORTH);
+    JLabel offeringLabel = new JLabel("Offering:");
+    offeringLabel.setLabelFor(offeringPicker);
+    offeringActions.add(offeringLabel);
+    offeringActions.add(offeringPicker);
+    offeringActions.add(detailsButton);
+    top.add(offeringActions,BorderLayout.CENTER);
+    panel.add(top, BorderLayout.NORTH);
     results.setEditable(false);
     results.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
     results.setLineWrap(true);
@@ -541,6 +571,7 @@ public final class SearchView {
 
   private void showStatus(String title, String detail) {
     currentOfferingIds = List.of();
+    refreshOfferingPicker();
     heading.setText(title);
     results.setText(detail);
     results.setCaretPosition(0);
@@ -553,6 +584,7 @@ public final class SearchView {
   // Replace old results completely so errors and empty searches never show stale courses.
   private void render() {
     currentOfferingIds = viewModel.state().offeringIds();
+    refreshOfferingPicker();
     // Disable HTML parsing of user-supplied query text in the heading.
     heading.putClientProperty("html.disable", Boolean.TRUE);
     heading.setText(viewModel.state().heading());
@@ -564,6 +596,14 @@ public final class SearchView {
       sectionChoices.addElement(choice);
     }
     refreshSelectionFeedback();
+  }
+
+  private void refreshOfferingPicker() {
+    offeringPicker.removeAllItems();
+    for (String id : currentOfferingIds) {
+      offeringPicker.addItem(new FilterChoice(id,viewModel.state().offeringLabels().getOrDefault(id,id)));
+    }
+    detailsButton.setEnabled(!currentOfferingIds.isEmpty());
   }
 
   // Current adapters resolve offering IDs from local memory. No HTTP request is made here.
