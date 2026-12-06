@@ -86,6 +86,10 @@ import usecase.viewtimetable.ViewTimetableInteractor;
 import usecase.walkingtime.CheckWalkingTimeInteractor;
 import usecase.walkingtime.TenMinuteStartAllowance;
 import usecase.walkingtime.WalkingRouteGateway;
+import interfaceadapter.choosetimetable.ChooseTimetableController;
+import interfaceadapter.generatetimetable.GenerateTimetablesController;
+import usecase.choosetimetable.ChooseTimetableInteractor;
+import usecase.generatetimetable.GenerateTimetablesInteractor;
 import interfaceadapter.coursedetails.ViewCourseDetailsController;
 import interfaceadapter.coursedetails.ViewCourseDetailsPresenter;
 import usecase.coursedetails.ViewCourseDetailsInteractor;
@@ -310,6 +314,8 @@ public final class Main {
       ViewCourseDetailsPresenter courseDetails = new ViewCourseDetailsPresenter();
       desktopView.setCourseDetailsController(new ViewCourseDetailsController(
           new ViewCourseDetailsInteractor(offeringLookup,courseDetails),courseDetails));
+      var generate=new GenerateTimetablesController(timetable,new GenerateTimetablesInteractor(offeringLookup));
+      desktopView.setPlanningControllers(generate,new ChooseTimetableController(new ChooseTimetableInteractor(timetable),generate));
       desktopView.setOverlapController(
           new CheckSectionOverlapsController(
               new CheckSectionOverlapsInteractor(

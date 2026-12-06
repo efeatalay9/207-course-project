@@ -5,6 +5,8 @@ import interfaceadapter.addsection.AddSectionController;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesController;
 import interfaceadapter.checkprerequisites.CheckPrerequisitesViewModel;
 import interfaceadapter.coursedetails.ViewCourseDetailsController;
+import interfaceadapter.choosetimetable.ChooseTimetableController;
+import interfaceadapter.generatetimetable.GenerateTimetablesController;
 import interfaceadapter.findfit.FindFittingCoursesController;
 import interfaceadapter.findfit.FindFittingCoursesViewModel;
 import interfaceadapter.overlaps.CheckSectionOverlapsController;
@@ -59,6 +61,8 @@ public final class SearchView {
   private final JComboBox<FilterChoice> divisionPicker = new JComboBox<>();
   private final boolean live;
   private final JComboBox<FilterChoice> offeringPicker = new JComboBox<>();
+  private final JButton addCourse = new JButton("Add to basket");
+  private final JButton plannerButton = new JButton("Course basket (0)");
   private final JButton detailsButton = new JButton("View full course details");
   private ViewCourseDetailsController detailsController;
   private final JPanel offeringActions = new JPanel(new FlowLayout(FlowLayout.LEADING, 5, 0));
@@ -163,12 +167,30 @@ public final class SearchView {
       FilterChoice choice = (FilterChoice) offeringPicker.getSelectedItem();
       if (choice != null) {
         var page=detailsController.open(choice.code());
-        JTextArea text=new JTextArea(page.text(),24,68);
-        text.setEditable(false);
-        text.setLineWrap(true);
-        text.setWrapStyleWord(true);
-        text.setCaretPosition(0);
-        JOptionPane.showMessageDialog(frame,new JScrollPane(text),page.title(),JOptionPane.PLAIN_MESSAGE);
+        TimetablePlannerPanel.showDetails(frame,page.title(),page.text());
+      }
+    });
+  }
+
+  /** Opens course planning for this window and refreshes the weekly grid after Apply. */
+  public void setPlanningControllers(GenerateTimetablesController generate, ChooseTimetableController choose) {
+    offeringActions.add(addCourse);
+    offeringActions.add(plannerButton);
+    addCourse.addActionListener(event -> {
+      FilterChoice offering = (FilterChoice) offeringPicker.getSelectedItem();
+      if (offering!=null && TimetablePlannerPanel.editOffering(frame,offering.code(),offering.label(),
+          generate,detailsController)) {
+        plannerButton.setText("Course basket ("+generate.entries().size()+")");
+      }
+    });
+    plannerButton.addActionListener(event -> {
+      var panel=new TimetablePlannerPanel(generate,choose,detailsController,timetablePanel::selectionsReplaced);
+      try {
+        JOptionPane.showOptionDialog(frame,panel,"Generate and choose a timetable",
+            JOptionPane.DEFAULT_OPTION,JOptionPane.PLAIN_MESSAGE,null,new String[]{"Close"},"Close");
+      } finally {
+        panel.cancel();
+        plannerButton.setText("Course basket ("+generate.entries().size()+")");
       }
     });
   }
@@ -604,6 +626,7 @@ public final class SearchView {
       offeringPicker.addItem(new FilterChoice(id,viewModel.state().offeringLabels().getOrDefault(id,id)));
     }
     detailsButton.setEnabled(!currentOfferingIds.isEmpty());
+    addCourse.setEnabled(!currentOfferingIds.isEmpty());
   }
 
   // Current adapters resolve offering IDs from local memory. No HTTP request is made here.
