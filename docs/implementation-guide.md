@@ -1,160 +1,87 @@
-# Timetable implementation guide
+# Implementation guide
 
-This guide describes how to implement the CSC207 timetable use cases in Java Swing. [Feature and use-case plan](project-plan.md) · [Course requirements](project-expectations.md) · [Current repository audit](repository-audit.md)
+Start with the [student-facing specification](project-specification.md) to identify the action. This guide explains how to follow it in the Java code. The desktop runs on the student’s computer. Live searches go to the official catalogue. Academic evaluation, timetable generation, walking estimates and file operations run locally. The team chose Java 17, Swing, ordinary collections and a small Maven build so each workflow is approachable for a first Java team project.
 
-## Team decisions and scope
+<a id="implementation-handoff-for-the-five-leads"></a>
 
-- **The team is new to Java.** Use the existing Java 17 Maven build and Swing. Prefer explicit variable types, small classes and methods, straightforward loops and conditionals, and ordinary lists, sets, and maps. Reuse the repo's records where helpful. Use interfaces at real boundaries where a fake or alternate implementation is useful. Keep each use case small enough for its lead to explain and debug.
-- **The product target includes the official planner's functionality.** It includes full search and filters, section information and choices, a weekly grid with both terms, personal blocks and locks, generation, links, print, PDF, and PNG. Implement those workflows with the team's own Swing layout. The course blueprint still needs a clear, demonstrable MVP and appropriately scoped stories. Show the TA which slices can be demonstrated while keeping the complete feature checklist visible.
-- **Five additional lead cases** cover fit with an existing timetable, checking prerequisites, walking time, choosing among generated alternatives, and same-course replacement during enrolment. Matthew, Jingyan, Vincent, Efe, and Leon are the proposed leads respectively. Their ownership table is a proposal for discussion, with current code status marked independently. Leave the substantive implementation and review opportunities to the members who own them.
-- **Catalogue and personal data.** Read the official catalogue within the selected scope. Keep the active plan, computation and academic profile local in Java. Use a small versioned local plan format and keep the archived course and prerequisite fixtures for repeatable tests.
-- **Text and controls should use student language.** Show course data updated, availability, waitlist, and names students see in the timetable. Use 12-hour display times, clear labels, guidance for filters, and a visible student-project notice. Preserve raw IDs and wall-clock values internally.
-- **Share only the timetable.** Implement the share link and export actions in the project plan. Keep academic history, grades, and private notes in local storage.
+## Use-case code map
 
-## Run and module boundaries
+Start under [production use cases](../src/main/java/usecase) for the rules, [interface adapters](../src/main/java/interfaceadapter) for Controllers and Presenters, and [tests](../src/test/java) for expected results. These are the classes to find by name in IntelliJ.
 
-`Main` sets up the active timetable, catalogue adapter, controllers, interactors, presenters, and Swing views. For live desktop search, it loads only the term and division choices before showing the window. Follow `SearchApplication` and `ViewTimetableInteractor` when wiring a use case. Keep Swing, Gson, file formats, and HTTP in outer packages.
-
-| Work | Core types or operations | Adapter or view work |
-| --- | --- | --- |
-| Search | `SearchCoursesRequest`, `CourseCatalog`, exact code and selected catalogue scope | Use the official TTB endpoints and map offering fields through `JsonOfferingMapper`. Display the available term and division choices and keep live requests off Swing's event thread. |
-| Details and choices | `CourseOffering`, `Section`, `SelectedSection`, `OfferingLookup`, add/lock validation | Show source wording, teaching types, dates, locations, enrolment controls, and notes. Render presenter outcomes. |
-| Timetable | `Timetable` state, term view, `BlockedTime`, a pure overlap check | Grid placement, labels, side-by-side overlap lanes, blocking dialog, and section actions. |
-| Generation and repairs | Build allowed section bundles, then schedule and rank them with ordinary collections and bounded backtracking | Course basket, explicit start action, progress/cancellation state, outcome, comparison, and apply. |
-| Prerequisites | `AcademicProfile`, `PrerequisiteRuleLookup`, `CheckPrerequisitesInteractor`, pure rule evaluation | Decode/download a public rule file, collect local facts, show reasons and source wording. |
-| Walking | Arrival allowance, route lookup interface, journey result with known/unknown state | Parse the included matrix, keep a route map for lookup, show the estimates and warnings. |
-| Save/share/export | Plan snapshot, `PlanDataAccess`, save/open/apply operations | JSON file adapter, validated link parser, PDF/PNG/print rendering and file chooser. |
-
-Only introduce a shared scheduler once at least two callers use the same rule. Start with simple helpers on ordinary collections. Keep a small generation test fixture and run it through Generate, Find Courses That Fit, and Find Replacement. For work that may block or take noticeable time, use a `SwingWorker`, capture an immutable plan snapshot, and update views on the event dispatch thread.
-
-## Implementation handoff for the five leads
-
-These names are starting points. Follow the existing package structure and use one case-specific controller and presenter for each added user-facing action.
-
-| Lead and story | Inputs and interactor work | Display and first integration check |
-| --- | --- | --- |
-| Matthew · Find Courses That Fit | Take the normal `SearchCoursesRequest` filters and an active timetable snapshot. Reuse exact offering lookup and a bundle checker. Produce each offering ID with a best fitting bundle or a reason the fit is undecided. | Show the lecture and linked tutorial as one suggestion. Test a catalogue filter plus a real personal block and show that pressing Enter does the same thing as Search. |
-| Jingyan · Check Prerequisites | Take offering ID and load the profile from the local port. Read a `PrerequisiteRuleLookup` result containing the public rule, text, and date. Evaluate exactly once per user request, with a typed result containing the decisive reason. | Put a clear status and official wording in the existing offering details. Test exactly-at-threshold, deficient, absent grade, and an unsupported rule through the presenter. |
-| Vincent · Check Walking Time | Take the displayed term and selected section keys. Resolve timed meetings and call a lookup for the consecutive known physical building pair. Keep every transition's source, distance, time or reason it is unknown. | Render a transition label in the weekly detail pane. Test a short walk, a walk over ten minutes, no route, and a true overlap. |
-| Efe · Compare Generated Timetables | Take the basket, term preferences, locks, personal blocks and generation options. Generate allowed bundles, rank and present the retained results plus search state. Apply a preview through the existing timetable state after revalidation. | Show a ranked option and a visibly distinct next choice, with actual gaps and changes. Test equal schedule patterns, a score tie, a blocked time and cancellation. |
-| Leon · Replace a Section That Filled Up | Take the active plan ID and the selected section ID, with an explicit user unavailable override. Exclude that choice and search other bundles in the same offering, while preserving other courses. Keep previews separate from apply and save. | Show old and new sections and availability state. Test a replacement that preserves its linked lecture and a case with no compatible replacement. Use save/reopen to demonstrate preserving the original. |
-
-Shared contracts are offering and section identity, a meeting interval, and immutable snapshots for reading plan state. Agree on those early. Use test fixtures for each interactor and keep UI strings out of the scheduler. The reuse boundary is one plain bundle and interval checker between fit, generation and repair.
+| Student goal in the specification | Interactor and a representative test |
+| --- | --- |
+| [UC-01 · Find Course Sections](project-specification.md#uc-01) | `SearchCoursesInteractor` and `SuggestCourseCodesInteractor` each have direct tests. |
+| [UC-02 · View Full Course Details](project-specification.md#uc-02) | `ViewCourseDetailsInteractor` retrieves the exact offering. `ViewCourseDetailsInteractorTest` checks the published details. |
+| [UC-03 · Add a Section and View Its Meeting Times](project-specification.md#uc-03) | `AddSectionInteractor` validates the selection and reports the result. `AddSectionInteractorTest` exercises success and rejection. |
+| [UC-04 · View and Edit My Weekly Timetable](project-specification.md#uc-04) | `ViewTimetableInteractor` and `RemoveSectionInteractor` have direct tests. `WeeklyTimetablePanelTest` exercises the grid and removal controls. |
+| [UC-05 · Find Courses That Fit My Timetable](project-specification.md#uc-05) | `FindFittingCoursesInteractor` checks each searched offering. `AddCombinationInteractor` rechecks the chosen sections before adding them together. `FindFittingCoursesInteractorTest`, `AddCombinationInteractorTest` and `CourseFitPanelTest` exercise this flow. |
+| [UC-07 · Check Prerequisites Against My Completed Courses](project-specification.md#uc-07) | `CheckPrerequisitesInteractorTest` covers the check. `RuleEvaluatorTest` exercises compound academic rules. |
+| [UC-08 · Check Walking Time Between Classes](project-specification.md#uc-08) | `CheckWalkingTimeInteractorTest` exercises transition warnings, routes and available minutes. |
+| [UC-10 · Generate a Timetable](project-specification.md#uc-10) | `GenerateTimetablesController` holds the basket edited in `TimetablePlannerPanel`. `GenerateTimetablesInteractor` reports the search outcome, options and relevant course or section identifiers. `GenerateTimetablesPresenter` supplies the message. Both have direct tests, and `PlanningFlowTest` covers basket edits. |
+| [UC-11 · Compare Generated Timetables](project-specification.md#uc-11) | `TimetableOption` orders results and `GenerateTimetablesPresenter` explains their differences. `ChooseTimetableInteractorTest` checks the apply decision directly. `PlanningFlowTest` exercises the full path through the controller and presenter. |
+| [UC-12 · Save and Reopen My Timetable](project-specification.md#uc-12) | `SavePlanInteractor` and `OpenPlanInteractor` have direct tests. `SavedPlanLiveRestartTest` exercises section lookup across a restart. |
+| [UC-13 · Replace a Section That Filled Up](project-specification.md#uc-13) | `FindReplacementsInteractor` and `ApplyReplacementInteractor` have direct tests. `ReplaceSectionPanelTest` covers selecting a candidate. |
+| [UC-15 · Export a Timetable to a Calendar](project-specification.md#uc-15) | `ExportPlanInteractorTest` exercises export. `IcsCalendarWriterTest` checks the calendar file. |
+| [UC-16 · Flag Overlapping Section Times](project-specification.md#uc-16) | `CheckSectionOverlapsInteractor` checks candidate sections. The weekly grid also uses `SectionOverlapChecker`. `SectionOverlapCheckerTest` covers the rules and `OverlapWarningsTest` covers the search and grid displays. |
 
 ## Catalogue ingestion and search
 
-Use `GET /ttb/reference-data` with the JSON accept header to read the terms and divisions the official Timetable Builder currently advertises. After the student selects one term and division, use `GET /ttb/getOptimizedMatchingCourseTitles` for prefix suggestions and `POST /ttb/getPageableCourses` for exact-code search. Follow the response page metadata and store successfully read offerings by source ID so the weekly grid can still resolve a section after the scope changes. Reuse `JsonOfferingMapper` for the API and offline ZIP. TTB returns a specific no-results code even when the HTTP response is 404. Other failures stay distinct from an empty search. [Draft PR #9](https://github.com/efeatalay9/207-course-project/pull/9)
+The live catalogue uses Java’s HTTP client against `https://api.easi.utoronto.ca/ttb/`. The table documents the contract observed by this project. U of T can change the service. [Official timetable](https://ttb.utoronto.ca/) · [HTTP adapter](../src/main/java/dataaccess/catalog/TtbCourseCatalog.java) · [Request and failure tests](../src/test/java/dataaccess/catalog/TtbCourseCatalogTest.java)
 
-The bundled September 5, 2026 ZIP contains 8,172 offerings and 23,733 sections. It is available for offline use, tests, and prerequisite rule compilation. It contains Fall 2026, Winter 2027, and full-year offerings. Use the live session choices when a Summer term is published. [Captured data and field mapping](../reference/timetable-data/README.md)
+| When | Request | What Java consumes |
+| --- | --- | --- |
+| Opening the live desktop | `GET reference-data` | The current session and division choices, with codes and labels. |
+| Typing a prefix of at least three characters with a selected scope | `GET getOptimizedMatchingCourseTitles` | The parameters are `term` for the typed prefix, `divisions` and `sessions`. The adapter retains matching codes from the chosen division. |
+| Searching the exact code in that scope | `POST getPageableCourses` | A JSON request with `courseCodeAndTitleProps.courseCode`, `sessions`, `divisions`, `page` and `pageSize`. The adapter reads `pageableCourse.courses`, checks page and total, and fetches the next page if needed. |
+| Opening full details, drawing a selected section or applying a section link | Look up the offering by ID in the loaded data | The offline lookup checks the loaded archive. The live lookup checks the offerings returned by successful searches in this run. An empty result means the lookup could not find the ID in that data. |
 
-1. Use the source offering `id` and exact `Section.name()` for planned selections. Keep the human course code, term designation, campus, and topic as display and recovery context. A course code alone can identify several offerings. Keep unresolved saved selections visible after an update.
-2. Read course code, title, amount of credit, department, faculty, session, campus, description, breadth, and section attributes from their own raw fields. Keep course text and the source's exact identifiers in the domain mapping. Use the code as an opaque string. Add missing display metadata to the mapper rather than duplicating a second course catalogue.
-3. Preserve the exact-code map and distinct prefix index for offline search. Extend the scoped live request for the other official catalogue filters as needed. Use friendly labels and source keys. Use observed catalogue credits for the credit drop-down and show genuine weekend meetings on the grid.
-4. Apply availability to the source-designated primary component for the official search options. Primary sometimes means practical or tutorial. With section-level criteria such as instructor, day, and delivery, check that the criteria refer to compatible sections before displaying them as a single match. Course-level availability and match status cannot prove a complete timetable fits.
-5. Show open/closed space, waitlist, source date, and enrolment-control notes clearly. A numerical space count is an observation. Stale or absent observations stay unknown under a strict availability-only filter. An opening in a section can be subject to a faculty, program, or priority window.
-6. Keep search controls stable when searching, adding a course, or refreshing display state. Enter submits the current search. Separate actions can save a search or pick a result. Distinguish no matches from bad input or a load error.
+When reopening a plan, the app first tries that ID lookup. If it comes back empty and the file contains the course code, session and division, the app repeats the scoped search and checks for the same ID. An older file with only identifiers keeps the selection on the timetable so the student can search again. [Saved offering lookup](../src/main/java/dataaccess/plan/CatalogueOfferingSource.java)
 
-Use two stable keys, one for the offering and one for the selection. Prefer the verified source ID plus the section's real source identifier. If source IDs are absent, keep a deterministic key built from academic sessions, division and campus, course identity, the exact offering discriminator, component type and section code. Page numbers, array positions and display order are ephemeral. If an exact saved key stops resolving, display its old course, term and section and let the student repair it. An automatic substitution would change a choice or topic without their approval.
+The API supports fields that the app does not expose as filters. The implemented search sets those fields to empty/default values. The live search page size is 20 and the adapter allows up to 100 pages per submitted code. It rejects incomplete or duplicate pages before caching a result. The service’s no-match response is distinct from a failed request. On December 5 the packaged adapter fetched three sessions, eight divisions and one Fall 2026 Arts & Science CSC108H1 offering with ten sections.
 
-Show the availability state with its known observation time. A stale or absent value needs verification for an availability-only search. Marking a section filled makes it unavailable immediately for that repair. Direct use of the published TTB data does not establish the moment at which ACORN updated availability.
+The offline path reads JSON or a ZIP with `courses.json`. The supplied September 5, 2026 capture has 8,172 offerings and 7,094 distinct codes. Offline autocomplete uses a sorted local index. Both paths use `JsonOfferingMapper`. The catalogue gateway retains the offering ID used by selections. A section is identified by that ID and its section name. A missing selection in a reopened file keeps its old identity. Public course counts describe the specified collection date. [Capture and field mapping](../reference/timetable-data/README.md)
 
-## Section choices, conflicts, and candidate generation
+## Course and section details
 
-### Build a complete course choice
+`PublishedDetailsMapper` gathers supplementary fields into one immutable `CourseDetails` object. It groups course fields and per-section fields, preserving readable labels for prerequisites, notes, locations, delivery, availability and enrolment controls. `ViewCourseDetailsInteractor` retrieves the chosen offering. Its presenter formats the supplied values for Swing. A displayed place count can coexist with a closed section or a restriction on who may enrol. [Mapping](../src/main/java/dataaccess/catalog/PublishedDetailsMapper.java) · [Details use case](../src/main/java/usecase/coursedetails) · [Published ACT240H1 example](../examples/act240h1-fall-2026.json)
 
-Treat a course choice as a small list of sections that must travel together. For each offering, group the candidate sections by teaching method. Choose one from each required type when the published rule says so, and support optional or conditional components where the source makes that explicit. A practical can be primary. A lecture may have several meetings. Meeting rows do not represent additional independently selectable sections.
+## Section choices and conflicts
 
-For each candidate combination, check all trustworthy links among the choices, including practical-to-tutorial associations. Resolve linked targets by teaching type and exact section number in the same offering. Preserve an explicitly chosen substantive topic, even if changing it would improve the time score. A contradiction between source notes and structure, or a required type with missing rows, yields a course with a condition to review. Example fixtures from the September capture are **BIO203H5** for contradictory linkage and **FSTA03H3** for a missing required tutorial. [Concrete examples and evidence](../reference/timetable-data/README.md)
+| Entry point | What is checked | Where to read |
+| --- | --- | --- |
+| Individual Add | Exact selection, existing duplicates, cancellation and known incompatible component links. A timing clash is a warning and manual addition can proceed. | [Add Section](../src/main/java/usecase/addsection/AddSectionInteractor.java) |
+| Overlap flags and weekly grid | Compare sessions, days and intervals. Touching end/start times can coexist. Uncertain timing or recurrence has its own warning. Drawing simultaneous blocks in separate lanes is a view responsibility. | [MeetingOverlap](../src/main/java/domain/MeetingOverlap.java) · [WeeklyGrid](../src/main/java/view/WeeklyGrid.java) |
+| Find a course that fits | The searched offerings and the current fixed selections feed the complete-combination checker. It respects reviewed required and optional methods and links in both directions. **Add this combination** then revalidates the exact option. | [Fit checker](../src/main/java/usecase/findfit/LinkedCourseFitChecker.java) · [Add combination](../src/main/java/usecase/addcombination/AddCombinationInteractor.java) |
+| Find a replacement | Exclude the original, selected alternatives and known cancellations. Compare candidates of the same method and offering with the retained sections. Apply validates selection state and undo reverses the last swap when safe. Availability is a separate concern. | [Find and apply](../src/main/java/usecase/replacesection) · [Known availability limitation](https://github.com/efeatalay9/207-course-project/issues/46) |
 
-### Check times and generate
+The fit checker can retain ten options and examines up to 10,000 complete combinations. Matching component evidence includes section identities, relevant text and links. A reviewed rule still matches if the catalogue lists the same sections in a different order. A change in the evidence can invalidate it. Reviewed completeness currently covers four fixture cases and one archived CHM327H1 offering. [Fit evidence and demonstration](uc05-course-fit.md)
 
-`MeetingTime` currently stores an academic session, ISO weekday, local start and end, and recurrence. Keep `start.millisofday` and `end.millisofday` as Toronto wall-clock offsets. When actual dates are established, compare occurrences with matching dates. For known weekly intervals in the same session and weekday, overlap when both `aStart < bEnd` and `bStart < aEnd`. Ends that equal another start are allowed. Dates/term boundaries and recurrence matter. An unresolved alternate week can yield a possible overlap even if representative weekly blocks look like a collision. A known time with a TBA location can still affect the time check.
+<a id="check-times-and-generate"></a>
 
-Use separate statuses for scheduled, confirmed asynchronous, TBA time, TBA location, arranged/manual, cancelled, and source-unknown cases where applicable. Blocked time is term, weekday, and a half-open interval. Preserve a section manually added as preferred. Lock it only on an explicit action. Preserve locked sections, selected topics, blocks, and hard constraints when generating.
+## Generation and comparison
 
-```text
-create the list of allowed section bundles for each offering
-start with locked choices and personal blocks
-choose the next offering and loop over its bundles
-    skip a bundle that violates a known hard constraint
-    add a viable bundle and try the next offering
-    remove the bundle when returning to try another option
-save valid complete plans and their explanatory metrics
-report whether the search finished and which source conditions were uncertain
-```
-
-Order the offerings by fewest bundles if search becomes slow. Limit the number of returned schedules separately from search completion. A known valid result can be useful even if more results may exist. An exhaustive search with reliable data can report no valid plan. A timed-out or stopped search reports that it stopped, and unresolved source data stays a separate outcome. Preserve a student's active plan until they apply an offered result.
-
-Use a small result enum and a separate `searchFinished` flag. Hold candidate plans and diagnostics in the response. This gives each caller enough information to render the following outcomes.
-
-| Code | Meaning to present |
-| --- | --- |
-| `FOUND` | At least one confirmed solution preserves the current hard rules. If the search stopped early, label this as a solution found so far. |
-| `PROVED_INFEASIBLE` | An exhaustive search with sufficient data found no solution under the supplied constraints. |
-| `SEARCH_INCOMPLETE` | Time, cancellation or a search cap prevented establishing a conclusion. |
-| `DATA_UNKNOWN` | Missing or contradictory source facts prevent establishing fit. Give the affected course, component or observation. |
-| `ERROR` | An unexpected processing or data access error failed the operation. Preserve the plan and offer retry when sensible. |
-
-Use hard validity first, preserve the student's Preferred sections where possible, then score convenience. Compare fields in this order with a simple comparator. Show which course pairs overlap when the search cannot find a conflict-free result. For comparison, walk the ranked list and retain schedules with meaningfully different meeting patterns. Keep the top result and show why it leads.
-
-### Use the same schedule check in the three student flows
-
-- **Fits My Timetable** checks whether at least one complete bundle fits around the current selections and blocked time. Keep the current plan fixed. Explain the empty-plan case and show the valid section combination.
-- **Generate and Compare** obeys the requested offerings, blocks, locks, and required components before comparing conveniences. Score Early/Balanced/Late per term and explain short gaps or changes in the meeting pattern. The plan proposes a 20–75 minute range for short gaps. Different section names at identical times belong to the same comparison option.
-- **Find Replacement** lets the student say a selected lecture, tutorial, or practical filled before the source has refreshed. Replace only what is needed in that offering, hold other courses fixed, and preserve the rest of the locks and personal blocks. Validate the full linked combination and rank by fewest edits. A stale or unknown opening can be labelled **Verify availability**. Opening the candidate only previews it. Apply an accepted replacement and keep the original available as a saved plan.
+1. The controller holds the editable course basket and takes a snapshot of it and the active timetable. The student confirms component types for offerings without reviewed requirements. A worker runs generation so the Swing window can respond.
+2. The interactor validates one offering per course and a common published session across basket offerings. Grid selections outside the basket are fixed. For each course and chosen teaching method it forms the list of usable sections. The search tries one per group, rejects incompatible published links, and measures complete choices. Known cancelled choices are excluded.
+3. The desktop limits the search to 50,000 attempted section choices and keeps at most 30 results. Completion, hitting the bound without a solution, hitting the bound with results, and missing input receive different messages. A student can also stop a running search.
+4. The comparison order is warning-free first, then confirmed overlapping section-pair count, warning count, number of same-day 20–75 minute breaks, then original search order. Gap calculation merges the occupied intervals of regularly scheduled meetings within one day and session. It counts an hour between classes and ignores an overnight or cross-term gap. The presenter explains the comparison with the preceding option.
+5. **Use this timetable** verifies the basket and the timetable snapshot before replacing selections. If either has changed, the interactor reports `STALE_PREVIEW`. The presenter asks the student to generate again. After a successful apply, the ordinary Save command keeps the chosen schedule. There is no preference-weight editor or persisted list of candidates in this release. [Generation](../src/main/java/usecase/generatetimetable/GenerateTimetablesInteractor.java) · [Ranking and measurements](../src/main/java/usecase/generatetimetable/TimetableOption.java) · [Apply](../src/main/java/usecase/choosetimetable/ChooseTimetableInteractor.java)
 
 ## Prerequisites and academic history
 
-The [prerequisite reference](../reference/prerequisites/README.md) contains the archive compiler, Java 17 evaluator, generated rule data, coverage and rebuild instructions.
+The project’s reference compiler reads published catalogue fields and qualifying notes. It emits a tree for supported conditions and records ambiguous wording for review. The shipped desktop reads a bundled copy. An optional HTTP refresh demonstration belongs to the standalone reference tests. Student courses and grades stay local. [Rebuild instructions and rule coverage](../reference/prerequisites/README.md)
 
-### Local profile and offering identity
-
-- Offer catalogue autocomplete to record completed course codes. Collect numerical grades, total awarded credits, cumulative GPA and confirmed equivalents as applicable to supported rules. Distinguish complete history from a partly filled profile and use facts as of the relevant deadline. For subject or level quotas, get the eligible subject, level, and credits from verified records. A course code or a published credit range alone cannot establish what the student earned. Keep this profile in a local file that can be saved and imported. Plan sharing exports only the intended timetable information.
-- Check the rule for the exact offering ID and course code. Compare the normalized current prerequisite field and relevant official notes with the archived evidence. For a missing or changed rule, show the current source text with **Needs review**. Allow the student to browse timetable choices independently of whether the academic rule could be fully evaluated.
-- Keep prerequisite, corequisite, exclusion, and recommended preparation semantics distinct. A planned concurrent course can be relevant to a corequisite. An exclusion relation can suggest possible similar preparation, and the student can confirm a valid equivalent through the published rule or the department. Show academic rules next to, rather than inside, timetable overlap logic.
-
-### Compile public text into static data
-
-The working prototype reads `cmCourseInfo.prerequisitesText`, qualifying academic text in `cmCourseInfo.note`, and relevant course-level `notes`. It strips markup, keeps the published wording, and compiles recognized expressions into JSON. Predicate types cover course completion, minimum grades, total credits, credits from an explicit list or subject and level, cumulative GPA, and confirmed facts such as approved equivalents. `all`, `any`, and `if` preserve combinations and conditions. The compiler records an expressly empty field as `none` and marks missing fields, unsupported phrasing, ambiguous scope, and potentially qualifying notes for review.
-
-For example, the CSC207H1 offering rule is an `any` of the four listed exact course codes with their 60% thresholds, including CSC148H1. The tree keeps alternatives separate, so passing one verified alternative is sufficient. A finished course with a missing grade leaves that branch uncertain. A 59.99% grade is below the requirement even if the course was completed. The Java test also verifies that a source wording change from 60% to 70% changes the result after a file refresh with the same application code.
-
-Supply the validated rule file separately from the course fetch. Java reads and evaluates it on the device. Match it to the exact offering and preserve the source date and published wording. A missing or outdated rule can show **Needs review** while search and timetable planning remain usable. The official TTB catalogue fetch is the external API integration for CSC207.
-
-### Rule results and limits
-
-| Situation | User-visible outcome |
-| --- | --- |
-| Required leaves all succeed, or one accepted alternative succeeds | **Prerequisites met**, with the decisive alternative or requirements |
-| A required item fails, or every confirmed alternative fails with complete relevant facts | **Requirement missing**, with the missing course, grade, credits, or condition where known |
-| A missing fact or unsupported rule could change the answer | **Needs review**, with the published wording and the information to verify |
-| The source has an empty or expressly none-listed prerequisite field | **No prerequisite listed** |
-
-The September archive contains 8,172 offerings. The compiler converted **3,632 of 6,352** with published prerequisite text and recorded **1,439** with none listed. It flagged **3,101** for review, including 370 missing fields, 385 qualifying notes, and 2,346 unsupported rules. Supported rules can still require a grade, an awarded credit, a verified approval, or a complete history before the app can give a definite answer. Averages over subsets, unresolved program or timing exceptions, and ambiguous grouping remain review cases.
-
-Run the small upstream compiler when a complete source export changes. Publish the generated file to one static URL. The Java app can use a validated cached copy when a refresh fails and must check its wording against the current offering before using it. The compiled data requires no per-offering manual editing.
-
-### Suggested Java implementation
-
-Jingyan can start with `CheckPrerequisitesRequest(offeringId)`, the use-case-owned lookup interface, `AcademicProfile`, a simple evaluator, and an output with status, published text, and reasons. Keep Gson JSON objects and HTTP response parsing in the adapter. Use one interface and ordinary immutable Java objects for rule nodes; a small enum plus list/field records works. Test the evaluator with the bundled rules before connecting a background refresh or saving a profile. Key JSON by offering ID. Keep test cases for a missing code in a partial history, exact 60%, missing grade, ambiguous AND/OR, invalid version, and a failed refresh that retains the old file.
+The September capture contains 3,632 compiled offerings, 1,439 with no prerequisite listed and 3,101 needing review. The UI asks for a course code and numeric grade per entered line and a declaration of complete history. The evaluator can represent aggregate credits, GPA and conditions, but the form supplies only completed codes, grades and completeness. Missing evidence can therefore yield **Needs review**. In a live or custom catalogue the exact offering, course code, normalized prerequisite wording and relevant notes must match the archived evidence. The bundled-snapshot path uses its dated offering identity. A course exclusion, alternate campus course or purported equivalent alone cannot prove a prerequisite. [Runtime adapter](../src/main/java/dataaccess/prerequisites/ArchivedPrerequisiteEvaluator.java) · [Rule evaluator](../src/main/java/usecase/checkprerequisites/RuleEvaluator.java)
 
 ## Walking distance and transition warnings
 
-The included walking file covers **2,281 same-campus pairs across all 84 archived buildings**. It retains 2,215 Concept3D estimates from the official U of T map and adds 66 FOSSGIS OpenStreetMap pedestrian estimates for **St. George:UY**, 700 University Avenue. Both sources use metres and durations rounded up to whole minutes. Keep each row's source when displaying the estimate. [Walking data](../reference/timetable-data/walking.json) · [Counts, samples, and provenance](../reference/timetable-data/README.md#walking-data-you-can-use-directly)
+The desktop uses a local table keyed by campus and building code. For the September archive it covers 2,281 within-campus pairs. The U of T map supplied 2,215 estimates. The 66 routes to or from 700 University Avenue were filled using OpenStreetMap pedestrian routing. Each row has provenance and a collection date. The file contains estimates between buildings, excluding indoor travel and an individual’s pace. [Sources and attribution](../reference/timetable-data/README.md)
 
-1. Preserve raw `meetingTimes[].building.buildingCode` as a separate field in the Java mapper. The current `location` string is for display and can contain a room suffix. Build the lookup key with the actual campus plus normalized building code. Different campuses reuse codes.
-2. Read the file once into a map keyed by an unordered pair of campus/building keys. Treat those records as building-level estimates. Leave missing routes unknown and label a same-building transition clearly.
-3. For each applicable actual day or known weekly occurrence, sort timed events and inspect consecutive, non-overlapping in-person meetings. Use published time for the grid and conflicts. Where U of T time applies, the arrival budget for a published back-to-back transition is ten minutes. Compare the estimate with the available gap plus the applicable allowance.
-4. Show the building-to-building duration and distance when known. Automatically warn only when a **back-to-back** walk takes **more than 10 minutes** under the normal allowance. At exactly ten minutes there is no long-walk warning. An unknown room still allows an estimate if the building is known, and missing building, cross-campus, online-only, unclear recurrence, and an absent route should get an unavailable/inapplicable state. Estimate validity and true time conflicts are separate outputs.
+The interactor groups timed meetings by day within the selected session, considers successive non-overlapping classes, and compares the estimated walk with the published gap plus ten minutes. The app can warn for a short positive gap as well as for a back-to-back pair. Exactly enough time passes the comparison. Unknown routes and different campuses are explained. Alternating weeks, multiple possible buildings and restored cancelled sections have documented limitations. [Walking use case](../src/main/java/usecase/walkingtime) · [Recorded examples](https://github.com/efeatalay9/207-course-project/issues/47)
 
-A useful fixture has `St. George:BA` to `St. George:MP` at 3 minutes and 248 m, plus `St. George:AB` to `St. George:BR` at 11 minutes and 1,096 m. Check the OpenStreetMap estimate from `St. George:UY` to `St. George:PB` at 3 minutes and 201 m, the same pair in reverse, and the unknown result for a building outside the matrix. Use the local matrix for building-level estimates.
+<a id="local-persistence-share-and-output"></a>
 
-## Local persistence, share, and output
+## Local files and calendar export
 
-Use one small versioned snapshot with course basket, selections and labels, term, locks, personal blocks, preferences, and source timestamp or catalogue revision. Save the student's completed courses and optional grades separately or in a private profile portion. Validate imported versions, IDs, and shape before updating the shared active model. If a section vanished, retain its previous ID and label and prompt the student to resolve it. Prefer a short, human-readable JSON structure. The local store can use a temporary file and replacement after successful write.
+Save writes version 2 JSON with the save time, selected keys and, where available, course code, title, term and search scope. Open accepts versions 1 and 2 and attempts to resolve the original sections. Invalid files leave the active plan intact. Missing or unchecked sections retain their saved keys and are reported to the student. [Save](../src/main/java/usecase/saveplan) · [Open](../src/main/java/usecase/openplan) · [Local file adapters](../src/main/java/dataaccess/plan)
 
-Keep the plan and private profile formats separate. Put a version in each file and validate it before applying loaded data. Keep the prior plan when parsing or writing fails. Use ordinary Java file APIs and Gson.
-
-Share a self-contained timetable link that another installation can preview and apply. Keep the private profile out of the payload. Check sender and receiver workflows. Use one layout for PDF, PNG, and print so exports show the same times, names, and overlapping blocks. Render PNG with the Java drawing APIs and `ImageIO`.
-
-The reusable uncertainty contracts are consistent across cases. Preserve what the source actually says, distinguish timed and real-date completeness, distinguish availability from permission, recheck source identity when refreshing, and show uncertain rather than claiming a known answer from missing data. See the [catalogue evidence and regression scenarios](../reference/timetable-data/README.md) and the [UI sketches](ui-sketches.md).
+Calendar export creates recurring meetings using `America/Toronto`. The term-date table includes Fall/Winter 2026–27 and 2027–28, with configured holidays and reading-week dates. Other fall/winter sessions use approximate dates and summer has no export dates. An explicitly every-second-week meeting repeats every two weeks. Its initial week, manual meeting schedules, campus-specific make-ups, repeated imports and cancelled saved selections need care. [Calendar writer and dates](../src/main/java/dataaccess/calendar) · [Known calendar limitations](https://github.com/efeatalay9/207-course-project/issues/48)

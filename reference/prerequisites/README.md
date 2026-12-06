@@ -1,6 +1,6 @@
 # Archived prerequisite rules
 
-This standalone reference compiles published U of T prerequisites into static JSON and tests local evaluation in Java 17. The CSC207 prerequisite use case can use the same file format through its own Clean Architecture boundaries. Both the compiler and the archive it reads are included. [Integration design](../../docs/implementation-guide.md#prerequisites-and-academic-history)
+This standalone reference compiles published U of T prerequisites into static JSON and tests local evaluation in Java 17. The CSC207 desktop reads a bundled copy through its prerequisite evaluator. The standalone reference harness also demonstrates refreshing public rules. Both the compiler and the archive it reads are included. [Integration design](../../docs/implementation-guide.md#prerequisites-and-academic-history)
 
 | File | Use |
 | --- | --- |
@@ -8,7 +8,7 @@ This standalone reference compiles published U of T prerequisites into static JS
 | `prerequisites.json` | Generated public data from the same September 5, 2026 catalogue archive already in the repo. Plain UTF-8 JSON containing 8,172 offering records. |
 | `capture.json` | Provenance from the original full, 409-page capture. Contains the UTC start/end, completeness, and counts for rebuilding the checked fixture. |
 | `coverage.json` | Outcome counts. Compiled 3,632 of 6,352 with published prerequisite text. Of 8,172 total offerings, 1,439 have none listed and 3,101 need review. |
-| `PrerequisiteCatalog.java` | Demonstrates file validation, one fixed GET, and a deterministic evaluation against local Java data. A production adapter can split JSON parsing and HTTP from the pure evaluator. |
+| `PrerequisiteCatalog.java` | Demonstrates file validation, one fixed GET, and a deterministic evaluation against local Java data. The desktop has separate data-access and use-case packages for this work. |
 | `PrerequisiteTest.java`, `test_compiler.py`, `test.sh` | Fixture assertions and a local HTTP refresh check. The tests exercise rules, thresholds, malformed files, ambiguous source text, and recovery after a bad refresh. |
 
 ## Rule file and decision semantics
@@ -52,8 +52,8 @@ bash reference/prerequisites/test.sh
 bash reference/prerequisites/test.sh --http
 ```
 
-The second command also serves two versions of the file on a temporary loopback port. It changes the grade threshold in a copy of the CSC207H1 wording, recompiles it automatically, and checks that a refresh changes the local answer. It verifies fixed bodyless requests and that the old valid snapshot still works after a malformed refresh. The official catalogue API is demonstrated separately. [Draft API PR #9](https://github.com/efeatalay9/207-course-project/pull/9)
+The second command also serves two versions of the file on a temporary loopback port. It changes the grade threshold in a copy of the CSC207H1 wording, recompiles it automatically, and checks that a refresh changes the local answer. It verifies fixed bodyless requests and that the old valid snapshot still works after a malformed refresh. The official catalogue API is demonstrated separately. [Merged API PR #9](https://github.com/efeatalay9/207-course-project/pull/9)
 
-## Integration direction
+## Desktop integration
 
-Periodically regenerate the rule file from an official catalogue capture and publish it at a fixed public URL. Keep a validated copy locally for failed refreshes. The Java app should read rules through its use-case-owned lookup, check offering identity and current wording, and evaluate against the local academic profile. For changed, unsupported, or incomplete requirements, show **Needs review** with the current published evidence.
+The desktop loads the checked-in [runtime rules](../../src/main/resources/prerequisites/prerequisites.json). For a live or custom catalogue, the app checks the offering identity, prerequisite wording and relevant notes before using an archived rule. When evidence is missing or changed, the result stays **Needs review**. The local Swing form accepts course codes, percentage grades and history completeness. No rule refresh service or transmission of student history is required to reproduce the desktop demonstration. [Runtime adapter](../../src/main/java/dataaccess/prerequisites/ArchivedPrerequisiteEvaluator.java) · [Student workflow](../../docs/project-specification.md#uc-07)
