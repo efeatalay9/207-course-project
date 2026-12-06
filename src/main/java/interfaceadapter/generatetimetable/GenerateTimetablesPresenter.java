@@ -64,9 +64,9 @@ public final class GenerateTimetablesPresenter implements GenerateTimetablesOutp
               + " choice with these component types."
               + " Check its section links and cancellation status.";
       case FIXED_SECTION_MISSING ->
-          "An existing timetable section is missing from the catalogue: "
+          "Couldn't find timetable section "
               + outcome.sectionName()
-              + ".";
+              + ". Search for the course again.";
       case FIXED_SECTION_CANCELLED ->
           outcome.courseCode()
               + " "

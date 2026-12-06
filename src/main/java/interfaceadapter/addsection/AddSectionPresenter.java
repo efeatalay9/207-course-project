@@ -26,8 +26,7 @@ public final class AddSectionPresenter implements AddSectionOutputBoundary {
           case ADDED -> "Added " + section + " to your timetable.";
           case ALREADY_SELECTED -> section + " is already in your timetable.";
           case NO_SELECTION -> "Choose a section from the search results first.";
-          case NOT_FOUND -> "That section is no longer in the catalogue. Search again to refresh"
-              + " it.";
+          case NOT_FOUND -> "Couldn't find this section. Search for the course again.";
           case INCOMPATIBLE_LINK -> section + " cannot be taken with " + response.linkedConflict()
               + " according to this offering's section links.";
           case CANCELLED -> section + " has been cancelled.";

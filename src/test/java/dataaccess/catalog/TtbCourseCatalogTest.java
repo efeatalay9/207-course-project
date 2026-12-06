@@ -75,6 +75,7 @@ class TtbCourseCatalogTest {
               return page(page, 2, offering("fall-" + page, code, "20269"));
             });
 
+    assertTrue(catalog.findById("fall-1").isEmpty());
     List<CourseOffering> fall = catalog.findByCode("CSC108H1", FALL_ARTS);
     List<CourseOffering> winter =
         catalog.findByCode("CSC148H1", new CatalogueScope("20271", "ARTSC"));

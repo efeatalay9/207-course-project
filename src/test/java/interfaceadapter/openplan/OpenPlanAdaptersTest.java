@@ -37,8 +37,9 @@ class OpenPlanAdaptersTest {
     presenter.presentOpened(new OpenPlanResponse("fall.json", 3,
         Instant.parse("2026-11-24T23:00:00Z"), List.of(gone, unknown), List.of(unknown)));
     assertEquals("Opened fall.json with 3 sections, saved Nov 24, 2026 at 6:00 PM."
-        + " No longer in the catalogue (saved details, not checked): MAT137Y1 Y LEC0101"
-        + " (Calculus); csc207 TUT0101. Could not reach the catalogue to load csc207 TUT0101."
+        + " Couldn't find MAT137Y1 Y LEC0101 (Calculus); csc207 TUT0101."
+        + " Your saved selections are still on your timetable."
+        + " Could not reach the catalogue to load csc207 TUT0101."
         + " Search for the course again to see its times.", model.status());
 
     presenter.presentNoLocation();
