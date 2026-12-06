@@ -9,6 +9,7 @@ import static usecase.addsection.AddSectionResponse.Outcome.NOT_FOUND;
 import static usecase.addsection.AddSectionResponse.Outcome.NO_SELECTION;
 
 import domain.CourseOffering;
+import domain.LinkedSection;
 import domain.Section;
 import domain.SelectedSection;
 import domain.StatusFlag;
@@ -155,7 +156,7 @@ class AddSectionInteractorTest {
             StatusFlag.NO,
             StatusFlag.NO,
             List.of(),
-            List.of(new domain.LinkedSection("LEC", "0101")));
+            List.of(new LinkedSection("LEC", "0101")));
     CourseOffering course =
         new CourseOffering(
             "id",
@@ -179,6 +180,49 @@ class AddSectionInteractorTest {
     add.execute(new AddSectionRequest("id", good.name()));
     add.execute(new AddSectionRequest("id", lab.name()));
     assertEquals(2, timetable.selections().size());
+  }
+
+  @Test
+  void preservesPreviouslySavedPairsAndAcceptsAnUnresolvedLinkForManualPlanning() {
+    Section lecture =
+        new Section(SECTION_NAME, "LEC", StatusFlag.NO, StatusFlag.NO, List.of(), List.of());
+    Section other =
+        new Section("LEC0201", "LEC", StatusFlag.NO, StatusFlag.NO, List.of(), List.of());
+    Section linked =
+        new Section(
+            "TUT0101",
+            "TUT",
+            StatusFlag.NO,
+            StatusFlag.NO,
+            List.of(),
+            List.of(new LinkedSection("LEC", "0201")));
+    Section uncertain =
+        new Section(
+            "PRA0101",
+            "PRA",
+            StatusFlag.NO,
+            StatusFlag.NO,
+            List.of(),
+            List.of(new LinkedSection("LEC", "0999")));
+    var course =
+        new CourseOffering(
+            "id",
+            COURSE_CODE,
+            "",
+            "",
+            List.of("20269"),
+            "F",
+            StatusFlag.NO,
+            List.of(lecture, other, linked, uncertain));
+    var add = interactorWith(course);
+    // A file saved by an older version can contain both of these sections.
+    timetable.addSections(
+        List.of(new SelectedSection("id", SECTION_NAME), new SelectedSection("id", linked.name())));
+    add.execute(new AddSectionRequest("id", SECTION_NAME));
+    assertEquals(ALREADY_SELECTED, responses.get(0).outcome());
+    add.execute(new AddSectionRequest("id", uncertain.name()));
+    assertEquals(ADDED, responses.get(1).outcome());
+    assertEquals(3, timetable.selections().size());
   }
 
   private AddSectionInteractor interactorWith(CourseOffering... offerings) {
