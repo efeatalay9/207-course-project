@@ -26,7 +26,7 @@ Overloading provides variants under a method name and different parameter lists.
 
 Use interfaces for capabilities multiple implementations can fulfill and abstract classes when related subclasses genuinely share an abstraction and implementation. Understand subtype substitution, method dispatch, constructors and `super`, and the risk of casts. A reference's declared type controls which methods callers can invoke, while overriding dispatches to the actual implementation. Use an explicit `Comparator` for task-specific ordering. `Comparable` describes an obvious natural order inherent to a type.
 
-Read UML class boxes as names, attributes, and operations. Pay attention to ownership, visibility, multiplicities, associations, generalization, realization, and dependencies. Put stable relationships in the class diagram. For the timetable team, a catalogue implements lookup ports, an offering has many sections, and a section can have multiple meetings. The generator can compare schedules in several meaningful ways without building them into the entity's natural order. Use PlantUML when a checked-in diagram source makes changes easier to review. [Chapter 3](https://github.com/CSC207-UofT/207-course-notes/blob/main/03-relationships-between-classes.md)
+Read UML class boxes as names, attributes, and operations. Pay attention to ownership, visibility, multiplicities, associations, generalization, realization, and dependencies. Put stable relationships in the class diagram. For the timetable team, a catalogue implements lookup ports, an offering has many sections, and a section can have multiple meetings. The generator applies an explicit comparator to measured timetable options. Use PlantUML when a checked-in diagram source makes changes easier to review. [Chapter 3](https://github.com/CSC207-UofT/207-course-notes/blob/main/03-relationships-between-classes.md)
 
 ### Chapter 4 — Swing and event-driven views
 
@@ -54,7 +54,7 @@ Use immutable copies for results and protect a collection while it is shared acr
 
 A specification describes what a user or other outside actor can accomplish and observe. Use nouns and verbs in the domain to propose classes, data and operations, then refine them as evidence improves. A scenario walk-through reveals missing information, duplicated responsibilities, or steps with no owner. A story should express actor, goal, and benefit. A useful story is a user-visible outcome of reasonable scope, such as replacing a filled tutorial while preserving the rest of a plan.
 
-Record each use case's actor, preconditions, trigger, success outcome, main steps and extensions tied to specific steps. Include failure and no-op results the user can observe. A sequence diagram adds runtime lifelines and calls between objects. For each message, identify the operation on the receiving class, what data travels, and whether the object already exists or gets created by the message. Draw important alternate flows as separate cases or clearly marked branches. Use the class and sequence diagrams together to find missing operations before coding the view. [Chapter 8](https://github.com/CSC207-UofT/207-course-notes/blob/main/08-program-specification.md) · [Timetable use cases](project-plan.md#lead-use-cases)
+Record each use case's actor, preconditions, trigger, success outcome, main steps and extensions tied to specific steps. Include failure and no-op results the user can observe. A sequence diagram adds runtime lifelines and calls between objects. For each message, identify the operation on the receiving class, what data travels, and whether the object already exists or gets created by the message. Draw important alternate flows as separate cases or clearly marked branches. Use the class and sequence diagrams together to find missing operations before coding the view. [Chapter 8](https://github.com/CSC207-UofT/207-course-notes/blob/main/08-program-specification.md) · [Timetable use cases](project-specification.md#stories-and-use-cases)
 
 ### Chapter 9 — SOLID and design judgement
 
@@ -64,7 +64,7 @@ Record each use case's actor, preconditions, trigger, success outcome, main step
 | Open/Closed | Useful extension points allow additions with small changes to stable code. | A different route source can implement the existing lookup interface, leaving travel rules unchanged. |
 | Liskov Substitution | Implementations of a type must honor the public contract and remain substitutable for callers. | A fake catalogue and loaded catalogue use the same absent-result and failure semantics. |
 | Interface Segregation | Callers depend only on operations they need. | Autocomplete needs a code index, while timetable rendering needs exact offering lookup. |
-| Dependency Inversion | Core policy declares the abstractions it needs. Outer details implement them. | The prerequisite interactor declares the rule lookup and output ports, with Gson and Swing in the outer layers. |
+| Dependency Inversion | Core policy declares the abstractions it needs. Outer details implement them. | The prerequisite interactor depends on the evaluator and Output Boundary interfaces in its own layer. Gson and Swing stay in Frameworks and Drivers. |
 
 Review class size and naming in context. A change that reduces duplication can still hide important domain rules if it bundles unrelated responsibilities. Explain principles with actual code and decisions. [Chapter 9](https://github.com/CSC207-UofT/207-course-notes/blob/main/09-design-principles.md)
 
@@ -76,7 +76,7 @@ The project uses the course's controller/use-case/presenter style. Also, the pro
 
 ### Chapter 11 — Clean Architecture
 
-The Dependency Rule places dependencies toward inner policy. Domain entities enforce domain concepts and rules. Use cases coordinate actions using domain objects and their own boundary interfaces. Outer interface adapters convert requests and results. Swing, databases, file systems, network clients, and application startup are outer details.
+The Dependency Rule places dependencies toward inner policy. Domain entities enforce domain concepts and rules. Use cases coordinate actions using domain objects and their own boundary interfaces. Interface Adapters include Controllers, Presenters and View Models. The course places the View and concrete Data Access classes in Frameworks and Drivers. Their Data Access Interfaces belong to the Use Case layer.
 
 The typical runtime flow is view event, controller and input data, interactor through its input boundary, any domain or data-access work, then a result on the output boundary. A presenter implements that output interface and writes presentation data to a view model. The view reads or observes that model and draws it. An outer adapter may run at the interactor's call site through a port the interactor owns. The runtime direction of a call can then differ from the source-code dependency direction.
 
@@ -91,7 +91,7 @@ Patterns describe recurring design choices and when they help. They embody desig
 | Simple Factory | A creation method selects among related implementations. Useful if a selected catalogue strategy genuinely varies with input. |
 | Abstract Factory | A family of related objects is constructed through a shared interface. Useful when several alternate families must stay consistent. |
 | Builder | Stepwise assembly of a complex object. The course AppBuilder is a useful model if Main wiring grows. |
-| Strategy | A caller delegates an interchangeable behaviour to an object with a shared interface. An actual alternative ranking policy can use this. One straightforward comparator is enough initially. |
+| Strategy | A caller delegates an interchangeable behaviour to an object with a shared interface. The walking interactor accepts either an exact-gap or ten-minute-start allowance. |
 | Observer | A subject reports changes to listeners. `PropertyChangeSupport` can notify Swing views after a presenter writes new view-model state. |
 | Façade | A small entry point exposes the common operations of a complicated subsystem. Keep details hidden when callers need only a handful of operations. |
 | Adapter | A wrapper makes a foreign interface or data format meet the application's expected contract. The JSON catalogue loader and file/HTTP implementations are good starting points. Prefer delegation unless inheritance actually fits. |

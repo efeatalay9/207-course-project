@@ -33,7 +33,7 @@ UC-__, one sentence about what a student can now do.
 - A known limit, decision for this reviewer, or dependency on another PR.
 ```
 
-For example, a Find Replacement PR can tell the reviewer to mark the original tutorial unavailable, check that the preview preserves its lecture and other courses, cancel once to verify the original timetable remains, then accept and reopen the backup. If availability data is stale, the reviewer should see **Verify availability** on the proposed choice.
+For a replacement review, open the archived Winter 2027 MAT223H1 offering and try replacing LEC0601 with LEC0301. Check what the time-fit label means, whether a full section can still appear, and whether the original remains selected until the student confirms. A documented example is in [issue #46](https://github.com/efeatalay9/207-course-project/issues/46).
 
 ## Reviewer checklist
 
@@ -48,11 +48,11 @@ Read the description and use-case acceptance example before you open **Files cha
 | Source and student data | Check the source field, offering or section key, and date for decisions based on catalogue data. Missing source facts stay visible. Profiles and grades stay local, and exports and any network writes include only their intended data. |
 | PR clarity | Can another member see what changed, the reason for the design, the exact fixture, and what they should expect? Ask for a reproducible example if any are unclear. |
 
-[How to run tests and measure coverage](testing.md) · [Timetable acceptance examples](project-plan.md#lead-use-cases) · [Runtime and package direction](architecture.md)
+[How to run tests and measure coverage](testing.md) · [Timetable acceptance examples](project-specification.md#stories-and-use-cases) · [Runtime and package direction](architecture.md)
 
 ## Write feedback and finish the review
 
-- **Blocks merge.** Describe the concrete input, current result, expected result, and a proposed fix or regression test. Example. “With the tutorial linked to LEC0101 marked full, the picker proposes a tutorial linked only to LEC0201 while keeping LEC0101. Please check the full bundle and add this case to the repair test.”
+- **Blocks merge.** Describe the concrete input, current result, expected result, and a proposed fix or regression test. Example. “With LEC0101 on my timetable, the picker proposes a tutorial linked only to LEC0201 while keeping LEC0101. Please check the full bundle and add this case to the repair test.”
 - **Suggestion.** Mark optional improvements as optional and tie them to a benefit. Example. “Consider naming this `publishedAt` so a reader can tell that this is the publisher's timestamp.”
 - **Question.** Ask for rationale or missing evidence. Example. “What should happen when only the building is known? Please include that fixture in the check steps.”
 - **Approval.** Say which behaviour and tests you checked. Approve once the change is sound and the blocking points are resolved. In GitHub, use **Comment** for feedback or questions without a merge blocker and **Request changes** for a change needed before merge.
